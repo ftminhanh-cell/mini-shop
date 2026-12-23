@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% from "macros.html" import wish_btn %}
+{% block title %}Mini Shop - Mua sắm trực tuyến{% endblock %}
+{% block content %}
+
+{% set CAT_ICONS = ['bi-bag', 'bi-handbag', 'bi-eyeglasses', 'bi-watch', 'bi-gem', 'bi-box-seam'] %}
+
+{% if not kw and not cat_id and not brand_id and page == 1 %}
+<section class="hero2" aria-label="Nổi bật">
+    <div id="heroCarousel" class="carousel slide hero2-main" data-bs-ride="carousel" data-bs-interval="6000">
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-label="Slide 1"></button>
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+        </div>
+        <div class="carousel-inner h-100">
+            <div class="carousel-item active hslide hslide-a">
+                <span class="eyebrow">Mini Shop · Sàn nhiều gian hàng</span>
+                <h1>Mua sắm thả ga,<br>tích xu mỗi ngày</h1>
+                <p>Hàng chọn lọc từ nhiều shop, đặt một lần và theo dõi từng đơn rõ ràng. Mua từ 100K mỗi ngày để mở khóa quà xu.</p>
+                <div class="hero-actions"><a href="#products" class="btn-sun">Khám phá ngay</a><a href="{{ url_for('coins_page') if session.get('user') and session['user'].role == 'user' else url_for('login') }}" class="btn-ghost-light">Xem Thử thách 7 ngày</a></div>
+                <i class="bi bi-bag-heart-fill deco"></i>
+            </div>
+            <div class="carousel-item hslide hslide-b">
+                <span class="eyebrow">Ưu đãi từ sàn</span>
+                <h1>Voucher &amp; Freeship<br>đang chờ bạn</h1>
+                <p>Nhập mã voucher sàn ở giỏ hàng để giảm giá hoặc miễn phí vận chuyển. Theo dõi sự kiện để không bỏ lỡ Flash Sale.</p>
+                <div class="hero-actions"><a href="{{ url_for('event_list') }}" class="btn-sun">Xem sự kiện</a></div>
+                <i class="bi bi-ticket-perforated-fill deco"></i>
+            </div>
+            <div class="carousel-item hslide hslide-c">
+                <span class="eyebrow">Dành cho người bán</span>
+                <h1>Mở shop, bán hàng<br>cùng Mini Shop</h1>
+                <p>Thống kê lượt xem, combo mua kèm, chat với khách, in phiếu giao hàng và xuất báo cáo Excel ngay trong một kênh.</p>
+                <div class="hero-actions"><a href="{{ url_for('seller_channel') }}" class="btn-sun">Mở shop bán hàng</a></div>
+                <i class="bi bi-shop deco"></i>
+            </div>
+        </div>
+    </div>
+    <aside class="hero2-side">
+        {% set cc = coin_cfg or {'streak_min_order': 100000, 'streak_reward_3': 2000, 'streak_reward_5': 3000, 'streak_reward_7': 5000} %}
+        <div class="game-card" id="gameCard">
+            <div class="game-head"><span><i class="bi bi-fire"></i> Thử thách 7 ngày</span>
+                <a href="{{ url_for('coins_page') if session.get('user') and session['user'].role == 'user' else url_for('login') }}">Chi tiết</a></div>
+            <div class="game-sub">Mua từ {{ "{:,}".format(cc.streak_min_order).replace(",", ".") }} đ mỗi ngày (đơn giao thành công). Đủ 3 / 5 / 7 ngày nhận xu thưởng.</div>
+            <div class="game-dots" id="gameDots">{% for i in range(1, 8) %}<span class="dot">{{ i }}</span>{% endfor %}</div>
+            <div class="game-reward">
+                <span>3 ngày<b>+{{ "{:,}".format(cc.streak_reward_3).replace(",", ".") }}</b></span>
+                <span>5 ngày<b>+{{ "{:,}".format(cc.streak_reward_5).replace(",", ".") }}</b></span>
+                <span>7 ngày<b>+{{ "{:,}".format(cc.streak_reward_7).replace(",", ".") }}</b></span>
+            </div>
+            <a class="btn-game" id="gameCta" href="#products">Mua sắm để bắt đầu</a>
+        </div>
+        <div class="hero-tile">
+            <div class="tile-ico"><i class="bi bi-award"></i></div>
+            <div><strong>Ưu đãi hạng thành viên</strong><span>Tự động giảm giá khi tích lũy đơn giao thành công.</span></div>
+        </div>
+    </aside>
+</section>
+
+<section class="perks" aria-label="Lợi ích">
+    <div class="perk"><i class="bi bi-truck"></i><div><strong>Tách đơn theo shop</strong><span>Mỗi shop giao độc lập</span></div></div>
+    <div class="perk"><i class="bi bi-ticket-perforated"></i><div><strong>Voucher sàn</strong><span>Giảm giá &amp; freeship</span></div></div>
+    <div class="perk"><i class="bi bi-coin"></i><div><strong>Tích xu</strong><span>Nhận xu khi giao thành công</span></div></div>
+    <div class="perk"><i class="bi bi-patch-check"></i><div><strong>Đánh giá minh bạch</strong><span>Có ảnh thật từ khách</span></div></div>
+</section>
+{% endif %}
+
+{% if home_events %}
+<section class="campaign-section" aria-label="Sự kiện đang mở">
+    <div class="section-head">
+        <div>
+            <span class="section-kicker">Sự kiện từ sàn</span>
+            <h2>Chiến dịch ưu đãi</h2>
+        </div>
+        <a href="{{ url_for('event_list') }}" class="section-link">Xem tất cả sự kiện</a>
+    </div>
+    <div class="campaign-grid">
+        {% for ev in home_events %}
+        <article class="campaign-card">
+            <a href="{{ url_for('event_detail', event_id=ev.event_id) }}" class="campaign-media">
+                {% if ev.banner_url %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ ev.banner_url) }}" alt="{{ ev.title }}">
+                {% else %}
+                    <span class="campaign-fallback"><i class="bi bi-calendar2-event"></i></span>
+                {% endif %}
+                <span class="campaign-status">{{ ev.time_status }}</span>
+            </a>
+            <div class="campaign-body">
+                <h3><a href="{{ url_for('event_detail', event_id=ev.event_id) }}">{{ ev.title }}</a></h3>
+                <p>{{ ev.description or 'Sản phẩm tham gia được sàng lọc và duyệt giá trước khi hiển thị.' }}</p>
+                <div class="campaign-meta">
+                    <span>{{ ev.start_at.strftime('%d/%m') }} – {{ ev.end_at.strftime('%d/%m/%Y') }}</span>
+                    <span>{{ ev.product_count }} sản phẩm</span>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if flash_sale and flash_sale.items %}
+<section class="panel mb-3 flash-section" aria-label="Flash Sale" data-countdown="{{ flash_sale.end_at.strftime('%Y-%m-%dT%H:%M:%S') }}">
+    <div class="panel-title d-flex flex-wrap justify-content-between align-items-center gap-2 flash-head">
+        <span><i class="bi bi-lightning-charge-fill me-1"></i>FLASH SALE · {{ flash_sale.title }}</span>
+        <span class="small">Kết thúc sau <b class="js-countdown">--:--:--</b></span>
+    </div>
+    <div class="product-grid">
+        {% for r in flash_sale['items'] %}
+        <article class="product-card {% if r.sold_out %}opacity-50{% endif %}">
+            <a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="product-media">
+                <span class="badge bg-danger position-absolute top-0 start-0 m-2">-{{ r.discount_percent|int }}%</span>
+                {% if r.image_url %}<img src="{{ url_for('static', filename='uploads/' ~ r.image_url) }}" alt="{{ r.product_name }}" loading="lazy">
+                {% else %}<span class="placeholder-icon"><i class="bi bi-image"></i></span>{% endif %}
+            </a>
+            <div class="product-body">
+                <h3 class="product-name line-clamp-2"><a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="stretched-link">{{ r.product_name }}</a></h3>
+                <div class="product-foot"><span class="price">{{ r.sale_price|vnd }} <small class="text-muted text-decoration-line-through">{{ r.orig|vnd }}</small></span></div>
+                {% if r.percent_sold is not none %}
+                <div class="progress mt-1" style="height:14px"><div class="progress-bar bg-danger" style="width:{{ r.percent_sold }}%"></div>
+                    <span class="flash-prog-text">{{ 'HẾT SUẤT' if r.sold_out else 'Đã bán ' ~ r.percent_sold ~ '%' }}</span></div>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if recent_products %}
+<section class="panel mb-3" aria-label="Đã xem gần đây">
+    <div class="panel-title">Bạn đã xem gần đây</div>
+    <div class="product-grid">
+        {% for r in recent_products[:6] %}
+        <article class="product-card">
+            <a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="product-media">
+                {% if r.image_url %}<img src="{{ url_for('static', filename='uploads/' ~ r.image_url) }}" alt="{{ r.product_name }}" loading="lazy">
+                {% else %}<span class="placeholder-icon"><i class="bi bi-image"></i></span>{% endif %}
+            </a>
+            <div class="product-body">
+                <h3 class="product-name line-clamp-2"><a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="stretched-link">{{ r.product_name }}</a></h3>
+                <div class="product-foot"><span class="price">{{ r.min_price|vnd }}</span></div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if categories %}
+<section class="panel" aria-label="Danh mục">
+    <div class="panel-title">Danh mục</div>
+    <div class="cat-grid">
+        <a class="cat-tile {% if not cat_id %}active{% endif %}" href="{{ url_for('index', kw=kw or None, brand=brand_id) }}">
+            <span class="cat-ico"><i class="bi bi-grid"></i></span>
+            <span>Tất cả</span>
+        </a>
+        {% for c in categories %}
+        <a class="cat-tile {% if cat_id == c.categories_id %}active{% endif %}"
+           href="{{ url_for('index', cat=c.categories_id, kw=kw or None, brand=brand_id) }}">
+            <span class="cat-ico"><i class="bi {{ CAT_ICONS[loop.index0 % CAT_ICONS|length] }}"></i></span>
+            <span>{{ c.categories_name }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section id="products" class="panel" aria-label="Danh sách sản phẩm">
+    <form method="GET" action="{{ url_for('index') }}" class="filter-bar">
+        {% if kw %}<input type="hidden" name="kw" value="{{ kw }}">{% endif %}
+        {% if cat_id %}<input type="hidden" name="cat" value="{{ cat_id }}">{% endif %}
+
+        <span class="filter-label">Sắp xếp</span>
+        {% for key, label in [('new', 'Mới nhất'), ('price_asc', 'Giá thấp → cao'), ('price_desc', 'Giá cao → thấp'), ('rating', 'Đánh giá cao')] %}
+            <a class="sort-pill {% if sort == key %}active{% endif %}"
+               href="{{ url_for('index', kw=kw or None, cat=cat_id, brand=brand_id, sort=key if key != 'new' else None) }}#products">
+                {{ label }}
+            </a>
+        {% endfor %}
+
+        {% if brands %}
+        <select name="brand" class="form-select form-select-sm brand-filter" aria-label="Thương hiệu" data-autosubmit>
+            <option value="">Tất cả thương hiệu</option>
+            {% for b in brands %}
+                <option value="{{ b.brand_id }}" {% if brand_id == b.brand_id %}selected{% endif %}>{{ b.brand_name }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        {% if sort != 'new' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+
+        <span class="filter-count">
+            {% if kw %}Kết quả cho "<strong>{{ kw }}</strong>" · {% endif %}
+            {{ total }} sản phẩm
+            {% if kw or cat_id or brand_id %}
+                · <a href="{{ url_for('index') }}" class="text-decoration-none">Xóa lọc</a>
+            {% endif %}
+        </span>
+    </form>
+
+    {% if products %}
+    <div class="product-grid">
+        {% for p in products %}
+        {% set soldout = (p.stock or 0) <= 0 %}
+        <article class="product-card {% if soldout %}is-soldout{% endif %}">
+            <a href="{{ url_for('product_detail', product_id=p.product_id) }}" class="product-media" tabindex="-1" aria-hidden="true">
+                {% if p.image_url %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ p.image_url) }}" alt="" loading="lazy">
+                {% else %}
+                    <span class="placeholder-icon"><i class="bi bi-image"></i></span>
+                {% endif %}
+                {% if soldout %}<span class="soldout-mask">Hết hàng</span>{% endif %}
+            </a>
+            {{ wish_btn(p.product_id, p.product_id in wished, 'card-wish') }}
+            <div class="product-body">
+                <h2 class="product-name line-clamp-2">
+                    <a href="{{ url_for('product_detail', product_id=p.product_id) }}" class="stretched-link">{{ p.product_name }}</a>
+                </h2>
+                <div class="product-meta">
+                    <a href="{{ url_for('shop_profile', seller_id=p.seller_id) }}"
+                       class="text-reset text-decoration-none position-relative z-2"
+                       title="Xem gian hàng {{ p.shop_name }}">
+                        <i class="bi bi-shop me-1"></i>{{ p.shop_name }}
+                    </a>{% if p.avg_star %} · <i class="bi bi-star-fill text-warning"></i> {{ "%.1f"|format(p.avg_star) }}{% endif %}
+                </div>
+                <div class="product-foot">
+                    <span class="price">
+                        {% if p.event_discount_percent %}<span class="badge bg-danger me-1">-{{ p.event_discount_percent|int }}%</span>{% endif %}
+                        {% if p.min_price != p.max_price %}<small>từ </small>{% endif %}
+                        <span class="cur">₫</span>{{ "{:,.0f}".format(p.min_price)|replace(',', '.') }}
+                    </span>
+                    <span class="tag-cat">{{ p.categories_name }}</span>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="p-3 border-top" aria-label="Phân trang">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=page-1, **args) }}#products">&laquo;</a>
+            </li>
+            {% for n in range(1, pages + 1) %}
+                {% if n == 1 or n == pages or (n - page)|abs <= 2 %}
+                <li class="page-item {% if n == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', page=n, **args) }}#products">{{ n }}</a>
+                </li>
+                {% elif (n - page)|abs == 3 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if page >= pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=page+1, **args) }}#products">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5 px-3">
+        <i class="bi bi-inbox fs-1 text-muted"></i>
+        <p class="mt-2 mb-1 fw-semibold">Không tìm thấy sản phẩm phù hợp</p>
+        <p class="text-muted small mb-3">Thử từ khóa khác hoặc xem toàn bộ sản phẩm đang bán.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Xem tất cả</a>
+    </div>
+    {% endif %}
+</section>
+
+{% if recommended %}
+<section class="panel mt-3" aria-label="Gợi ý">
+    <div class="panel-title">{{ recommended_title }}</div>
+    <div class="product-grid">
+        {% for r in recommended %}
+        <article class="product-card">
+            <a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="product-media">
+                {% if r.image_url %}<img src="{{ url_for('static', filename='uploads/' ~ r.image_url) }}" alt="{{ r.product_name }}" loading="lazy">
+                {% else %}<span class="placeholder-icon"><i class="bi bi-image"></i></span>{% endif %}
+            </a>
+            <div class="product-body">
+                <h3 class="product-name line-clamp-2"><a href="{{ url_for('product_detail', product_id=r.product_id) }}" class="stretched-link">{{ r.product_name }}</a></h3>
+                <div class="product-foot"><span class="price">{{ r.min_price|vnd }}</span></div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

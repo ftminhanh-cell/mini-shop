@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Trung tâm xu - Mini Shop{% endblock %}
+{% macro vnd_n(n) %}{{ "{:,}".format(n|int).replace(",", ".") }}{% endmacro %}
+{% block content %}
+<div class="coin-hero mb-3">
+    <div>
+        <div class="coin-hero-label"><i class="bi bi-coin"></i> Xu của bạn</div>
+        <div class="coin-hero-balance">{{ vnd_n(balance) }}<small> xu</small></div>
+        <div class="coin-hero-note">1 xu = 1 đ · Nhận {{ earn_percent }}% giá trị hàng khi đơn giao thành công · Dùng tối đa {{ max_percent }}% giá trị hàng của đơn</div>
+    </div>
+    <div class="coin-hero-side">
+        <div class="small mb-1">Quà xu hôm nay còn</div>
+        <div class="progress" style="height:10px"><div class="progress-bar bg-warning" style="width:{{ budget_pct }}%"></div></div>
+        <div class="small mt-1 opacity-75">{{ 'Sắp hết, nhận sớm nhé!' if budget_pct < 20 else 'Quà được phát có giới hạn mỗi ngày.' }}</div>
+    </div>
+</div>
+
+<section class="panel p-3 p-md-4 mb-3" id="streak">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-1"><i class="bi bi-fire text-danger me-1"></i>Thử thách 7 ngày mua sắm</h2>
+            <div class="small text-muted">Mỗi ngày mua hàng từ <strong>{{ vnd_n(cfg.streak_min_order) }} đ</strong> được 1 ô. Ô chỉ được tính khi đơn <strong>giao thành công</strong>.
+                Chu kỳ bắt đầu từ ngày đầu tiên bạn mua đủ mức.</div>
+        </div>
+        <a href="{{ url_for('index') }}#products" class="btn btn-warning btn-sm fw-semibold">Mua sắm ngay</a>
+    </div>
+    {% if streak %}
+    <div class="streak-grid mb-2">
+        {% for c in streak.cells %}
+        <div class="streak-cell is-{{ c.state }}">
+            <div class="streak-day">{{ c.label }}</div>
+            <div class="streak-ico">
+                {% if c.state == 'confirmed' %}<i class="bi bi-check-circle-fill"></i>
+                {% elif c.state == 'pending' %}<i class="bi bi-hourglass-split"></i>
+                {% elif c.state == 'today' %}<i class="bi bi-bag-plus"></i>
+                {% elif c.state == 'missed' %}<i class="bi bi-x-circle"></i>
+                {% else %}<i class="bi bi-circle"></i>{% endif %}
+            </div>
+            <div class="streak-note">{{ {'confirmed':'Đã giao','pending':'Chờ giao','today':'Hôm nay','missed':'Bỏ lỡ','future':''}[c.state] }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="small text-muted mb-3">Chu kỳ {{ streak.start.strftime('%d/%m') }} – {{ streak.end.strftime('%d/%m') }}
+        · Đã có <strong>{{ streak.confirmed }}</strong> ô{% if streak.pending %} (+{{ streak.pending }} ô chờ giao){% endif %}
+        {% if streak.open %}· Hôm nay đã mua {{ vnd_n(today_goods) }}/{{ vnd_n(cfg.streak_min_order) }} đ{% endif %}</div>
+    {% else %}
+    <div class="alert alert-light border small mb-3">Bạn chưa có chu kỳ nào. Mua đơn từ {{ vnd_n(cfg.streak_min_order) }} đ để bắt đầu thử thách 7 ngày
+        (hôm nay đã mua {{ vnd_n(today_goods) }} đ).</div>
+    {% endif %}
+    <div class="row g-2">
+        {% for st in (stages or [{'stage':3,'reward':cfg.streak_reward_3,'status':'locked'},{'stage':5,'reward':cfg.streak_reward_5,'status':'locked'},{'stage':7,'reward':cfg.streak_reward_7,'status':'locked'}]) %}
+        <div class="col-4">
+            <div class="stage-card is-{{ st.status }}">
+                <div class="fw-bold">Đủ {{ st.stage }} ngày</div>
+                <div class="stage-reward">+{{ vnd_n(st.reward) }} xu</div>
+                {% if st.status == 'claimable' %}
+                <form method="POST" action="{{ url_for('coins_claim') }}">
+                    <input type="hidden" name="mission" value="streak_{{ st.stage }}"><input type="hidden" name="ref" value="{{ st.ref }}">
+                    <button class="btn btn-sm btn-warning w-100 fw-semibold">Nhận quà</button>
+                </form>
+                {% elif st.status == 'claimed' %}<div class="small text-success"><i class="bi bi-check2-circle"></i> Đã nhận</div>
+                {% else %}<div class="small text-muted"><i class="bi bi-lock"></i> Chưa đủ</div>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mb-3" id="missions">
+    <h2 class="h5 fw-bold mb-2"><i class="bi bi-trophy text-warning me-1"></i>Nhiệm vụ nhận xu</h2>
+    <div class="row g-3">
+        {% for m in missions %}
+        <div class="col-md-6">
+            <div class="mission-card is-{{ m.status }} h-100">
+                <div class="d-flex gap-3">
+                    <div class="mission-ico"><i class="bi {{ m.icon }}"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between gap-2"><strong>{{ m.title }}</strong><span class="badge bg-warning text-dark">+{{ vnd_n(m.reward) }} xu</span></div>
+                        <div class="small text-muted">{{ m.why }}</div>
+                        {% if m.status == 'done' %}<div class="small text-success mt-2"><i class="bi bi-check2-circle"></i> Bạn đã hoàn thành</div>
+                        {% elif m.status == 'claimable' %}
+                            {% for c in claimable if c.mission == m.key %}
+                            <form method="POST" action="{{ url_for('coins_claim') }}" class="d-flex justify-content-between align-items-center gap-2 mt-2">
+                                <span class="small">{{ c.title }}</span>
+                                <input type="hidden" name="mission" value="{{ c.mission }}"><input type="hidden" name="ref" value="{{ c.ref }}">
+                                <button class="btn btn-sm btn-warning fw-semibold flex-shrink-0">Nhận +{{ vnd_n(c.amount) }}</button>
+                            </form>
+                            {% endfor %}
+                        {% else %}<div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> {{ m.hint }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% set older_claims = claimable|selectattr('mission', 'in', ['streak_3','streak_5','streak_7'])|list %}
+    {% set shown = stages|map(attribute='ref')|list %}
+    {% for c in older_claims if (not streak) or c.ref|string != streak.id|string %}
+    <form method="POST" action="{{ url_for('coins_claim') }}" class="panel p-2 px-3 mt-2 d-flex justify-content-between align-items-center gap-2">
+        <span class="small">{{ c.title }}</span>
+        <input type="hidden" name="mission" value="{{ c.mission }}"><input type="hidden" name="ref" value="{{ c.ref }}">
+        <button class="btn btn-sm btn-warning fw-semibold">Nhận +{{ vnd_n(c.amount) }}</button>
+    </form>
+    {% endfor %}
+</section>
+
+<section class="panel p-3 mb-3">
+    <h2 class="h6 fw-bold"><i class="bi bi-shield-check text-success me-1"></i>Quy tắc</h2>
+    <ul class="small text-muted mb-0">
+        <li>Mọi quà đều gắn với đơn hàng thật: chỉ tính đơn <strong>giao thành công</strong>, đơn hủy không được tính.</li>
+        <li>Mỗi phần quà chỉ nhận một lần; nhiệm vụ lặp lại có giới hạn theo tuần/tháng; quà mỗi ngày có hạn mức toàn sàn.</li>
+        <li>Không có quà cho việc chỉ đăng nhập hay tạo tài khoản mới.</li>
+        <li>Mini Shop có quyền điều chỉnh xu khi phát hiện gian lận.</li>
+    </ul>
+</section>
+
+<section class="panel">
+    <div class="panel-title">Lịch sử xu</div>
+    {% for t in txs %}
+    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom small">
+        <div>{{ t.note or t.tx_type }}<div class="text-muted">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</div></div>
+        <strong class="{{ 'text-success' if t.amount > 0 else 'text-danger' }}">{{ '+' if t.amount > 0 else '' }}{{ vnd_n(t.amount) }} xu</strong>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted small">Chưa có giao dịch xu.</div>
+    {% endfor %}
+</section>
+{% endblock %}

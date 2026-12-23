@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tin nhắn - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-2">
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-chat-dots me-2 text-primary"></i>Tin nhắn</h1>
+    <small class="text-muted d-none d-md-inline">Nhắn tin trực tiếp giữa khách hàng và gian hàng</small>
+</div>
+
+<div class="chat-shell panel" id="chatShell"
+     data-active="{{ active_cid or '' }}" data-prefill="{{ prefill }}"
+     data-list-url="{{ url_for('chat_conversations_api') }}"
+     data-messages-url="/api/chat/__ID__/messages"
+     data-send-url="/api/chat/__ID__/send">
+    <aside class="chat-list" id="chatList" aria-label="Danh sách cuộc trò chuyện">
+        <div class="chat-empty small text-muted p-3">Đang tải...</div>
+    </aside>
+
+    <section class="chat-main" id="chatMain">
+        <div class="chat-head">
+            <button type="button" class="btn btn-sm btn-light d-md-none" id="chatBack" aria-label="Quay lại danh sách">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <div class="flex-grow-1 min-w-0">
+                <div class="fw-semibold text-truncate" id="chatTitle">Chọn một cuộc trò chuyện</div>
+                <a href="#" class="small text-decoration-none d-none" id="chatShopLink">Xem gian hàng</a>
+            </div>
+        </div>
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <div class="chat-placeholder text-muted small">
+                <i class="bi bi-chat-square-text fs-1 d-block mb-2"></i>
+                Chọn một cuộc trò chuyện bên trái, hoặc vào trang gian hàng và bấm <strong>Chat với shop</strong>.
+            </div>
+        </div>
+        <div class="chat-quick d-none" id="chatQuick" aria-label="Tin nhắn nhanh"></div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+            <input type="file" id="chatFile" accept="image/*" class="d-none">
+            <button type="button" class="chat-attach" id="chatAttach" disabled aria-label="Gửi ảnh"><i class="bi bi-image"></i></button>
+            <textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)" disabled></textarea>
+            <button type="submit" class="btn btn-primary" id="chatSend" disabled aria-label="Gửi"><i class="bi bi-send-fill"></i></button>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Quên mật khẩu - Mini Shop{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-5 col-lg-4">
+        <div class="panel p-4">
+            <h1 class="h5 fw-bold mb-1">Quên mật khẩu</h1>
+            <p class="small text-muted mb-3">Nhập tên đăng nhập hoặc email. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút).</p>
+            {% if dev_link %}
+            <div class="alert alert-warning small">
+                <strong>Chế độ phát triển</strong> (chưa cấu hình SMTP). Liên kết đặt lại:<br>
+                <a href="{{ dev_link }}" class="text-break">{{ dev_link }}</a>
+            </div>
+            {% endif %}
+            <form method="POST" action="{{ url_for('forgot_password') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Tên đăng nhập hoặc email</label>
+                    <input type="text" name="identifier" class="form-control" required autofocus maxlength="150">
+                </div>
+                <button type="submit" class="btn-buy w-100">Gửi liên kết</button>
+            </form>
+            <div class="text-center small mt-3 pt-3 border-top"><a href="{{ url_for('login') }}">← Quay lại đăng nhập</a></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

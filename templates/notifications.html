@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Thông báo - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 fw-bold mb-0">Thông báo của bạn</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">← Trang chủ</a>
+</div>
+<div class="panel">
+    {% if notifications %}
+        {% for n in notifications %}
+        <div class="p-3 border-bottom {% if not n.is_read %}bg-primary-subtle{% endif %}">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <strong class="d-block">{{ n.title }}</strong>
+                    <p class="small text-muted mb-1">{{ n.message }}</p>
+                    <small class="text-muted">{{ n.created_at.strftime('%d/%m/%Y %H:%M') if n.created_at else '' }}</small>
+                </div>
+                {% if n.target_url %}
+                <a href="{{ n.target_url }}" class="btn btn-sm btn-outline-primary">Xem</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-5 text-muted">Bạn chưa có thông báo nào.</div>
+    {% endif %}
+</div>
+{% endblock %}

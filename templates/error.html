@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Lỗi {{ code }} - Mini Shop{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0 p-5 text-center my-4">
+    <div class="display-4 fw-bold text-primary">{{ code }}</div>
+    <p class="text-muted mt-2 mb-4">{{ message }}</p>
+    <div><a href="{{ url_for('index') }}" class="btn btn-primary">Về trang chủ</a></div>
+</div>
+{% endblock %}

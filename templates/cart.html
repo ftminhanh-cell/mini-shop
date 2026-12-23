@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "macros.html" import thumb %}
+{% block title %}Giỏ hàng - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 fw-bold mb-0">Giỏ hàng</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">← Tiếp tục mua sắm</a>
+</div>
+
+{% if items %}
+<form method="POST" action="{{ url_for('cart_checkout') }}" id="checkoutForm"></form>
+
+<div class="row g-3" data-cart-form data-rank-rate="{{ me.rate or 0 }}">
+    <div class="col-lg-8">
+        <div class="panel p-2 px-3 mb-3 d-flex align-items-center justify-content-between">
+            <label class="form-check d-flex align-items-center gap-2 mb-0" style="cursor:pointer">
+                <input type="checkbox" class="form-check-input mt-0" id="selectAllCart" checked>
+                <span class="small fw-semibold">Chọn tất cả sản phẩm ({{ items|length }})</span>
+            </label>
+            <span class="small text-muted">Đã chọn <strong data-out="cart-items-checked">0</strong> phân loại</span>
+        </div>
+
+        {% for shop, rows in items|groupby('shop_name') %}
+        {% set sid = rows[0].seller_id %}
+        <div class="panel mb-3">
+            <div class="panel-title d-flex align-items-center gap-2">
+                <input type="checkbox" class="form-check-input mt-0" data-shop-select="{{ sid }}" checked aria-label="Chọn tất cả sản phẩm của {{ shop }}">
+                <a href="{{ url_for('shop_profile', seller_id=sid) }}" class="text-reset text-decoration-none">
+                    <i class="bi bi-shop me-1"></i>{{ shop }} <i class="bi bi-chevron-right small"></i>
+                </a>
+            </div>
+            {% for i in rows %}
+            {% set available = i.stock > 0 %}
+            <div class="cart-row {% if not available %}opacity-50{% endif %}">
+                <input type="checkbox" form="checkoutForm" name="selected" value="{{ i.cart_item_id }}"
+                       class="form-check-input mt-0" data-cart-select
+                       data-price="{{ i.price }}" data-qty="{{ i.quantity }}" data-seller="{{ i.seller_id }}" data-product="{{ i.product_id }}"
+                       {% if available %}checked{% else %}disabled{% endif %}
+                       aria-label="Chọn {{ i.product_name }}">
+
+                <a href="{{ url_for('product_detail', product_id=i.product_id) }}" class="flex-shrink-0">
+                    {{ thumb(i.image_url, 64) }}
+                </a>
+
+                <div class="flex-grow-1 min-w-0">
+                    <a href="{{ url_for('product_detail', product_id=i.product_id) }}"
+                       class="fw-semibold text-dark text-decoration-none d-block text-truncate">{{ i.product_name }}</a>
+                    <div class="small text-muted">
+                        {{ i.size or 'Mặc định' }} · {{ i.color or 'Mặc định' }}
+                        {% if not available %}<span class="badge bg-danger ms-1">Hết hàng</span>
+                        {% elif i.stock <= 5 %}<span class="text-warning-emphasis ms-1">Còn {{ i.stock }}</span>{% endif %}
+                    </div>
+                    <div class="price small mt-1">{{ i.price|vnd }}</div>
+                </div>
+
+                {% if available %}
+                <form method="POST" action="{{ url_for('cart_update') }}" class="d-flex align-items-center gap-1">
+                    <input type="hidden" name="cart_item_id" value="{{ i.cart_item_id }}">
+                    <div class="input-group input-group-sm" style="width:112px">
+                        <button type="button" class="btn btn-outline-secondary" data-qty-step="-1" data-qty-autosubmit aria-label="Giảm">−</button>
+                        <input type="number" name="quantity" value="{{ i.quantity }}" min="1" max="{{ i.stock }}"
+                               class="form-control text-center px-1"
+                               aria-label="Số lượng" data-autosubmit-input>
+                        <button type="button" class="btn btn-outline-secondary" data-qty-step="1" data-qty-autosubmit aria-label="Tăng">+</button>
+                    </div>
+                </form>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('cart_remove', item_id=i.cart_item_id) }}">
+                    <button type="submit" class="btn btn-sm btn-link text-danger p-1" aria-label="Xóa">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel p-3 position-sticky" style="top:76px">
+            <h2 class="h6 fw-bold mb-3">Thanh toán đơn hàng</h2>
+
+            <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Địa chỉ nhận hàng</label>
+                {% if addresses %}
+                <select id="addrPicker" class="form-select form-select-sm mb-1" aria-label="Chọn địa chỉ đã lưu">
+                    {% for a in addresses %}<option data-full="{{ a.receiver_name }} - {{ a.phone }} - {{ a.address_line }}" {% if a.is_default %}selected{% endif %}>{{ a.receiver_name }} · {{ a.address_line[:40] }}{{ '…' if a.address_line|length > 40 else '' }}</option>{% endfor %}
+                    <option value="">Nhập địa chỉ khác...</option>
+                </select>
+                {% endif %}
+                <input type="text" form="checkoutForm" name="address" id="addressInput"
+                       value="{% if addresses %}{{ addresses[0].receiver_name }} - {{ addresses[0].phone }} - {{ addresses[0].address_line }}{% else %}{{ me.address or '' }}{% endif %}"
+                       class="form-control form-control-sm" maxlength="255" required>
+                <div class="small mt-1"><a href="{{ url_for('address_book') }}">Quản lý sổ địa chỉ</a></div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Đơn vị vận chuyển</label>
+                <select form="checkoutForm" name="shipping_method_id" class="form-select form-select-sm" data-ship>
+                    {% for s in shipping_methods %}
+                        <option value="{{ s.shipping_method_id }}" data-cost="{{ s.base_cost }}">
+                            {{ s.provider_name }} ({{ s.base_cost|vnd }}/shop)
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Phương thức thanh toán</label>
+                <select form="checkoutForm" name="payment_method" class="form-select form-select-sm">
+                    {% for code, label in payment_methods.items() %}
+                        <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Mã voucher của shop</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" form="checkoutForm" name="promo_code" id="cartPromoInput"
+                           class="form-control text-uppercase" placeholder="VD: WELCOME10">
+                    <button type="button" class="btn btn-outline-primary" id="applyVoucherBtn">Áp dụng</button>
+                </div>
+                <div class="small mt-1 d-none" id="voucherFeedback"></div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1"><i class="bi bi-ticket-perforated text-danger me-1"></i>Voucher của sàn (giảm giá / freeship)</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="platformInput" class="form-control text-uppercase" placeholder="Nhập mã voucher sàn" maxlength="40">
+                    <button type="button" class="btn btn-outline-danger" id="platformApplyBtn">Áp dụng</button>
+                </div>
+                <input type="hidden" form="checkoutForm" name="platform_code" id="platformCodeHidden" value="">
+                <div class="small mt-1 d-none" id="platformFeedback"></div>
+                {% if platform_vouchers %}
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    {% for v in platform_vouchers %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 platform-chip" data-code="{{ v.code }}" title="{{ v.title }}">{{ v.code }}</button>{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% if coin_balance > 0 %}
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" form="checkoutForm" name="use_coins" value="1" id="useCoins">
+                <label class="form-check-label small" for="useCoins"><i class="bi bi-coin text-warning me-1"></i>Dùng <strong>{{ coin_balance }}</strong> xu (tối đa {{ coin_max_percent }}% giá trị hàng)</label>
+            </div>
+            {% endif %}
+
+            <div class="price-summary small">
+                <div><span>Tạm tính (<span data-out="cart-count">0</span> món)</span><strong data-out="cart-sub">0 đ</strong></div>
+                <div class="text-success d-none" id="cartPromoRow"><span>Giảm giá voucher</span><span data-out="cart-promo">- 0 đ</span></div>
+                {% if me.rate %}
+                <div class="text-success"><span>Ưu đãi hạng {{ me.rank_name }} ({{ me.rate }}%)</span><span data-out="cart-rank">- 0 đ</span></div>
+                {% endif %}
+                <div class="text-success d-none" id="rowBundle"><span>Giảm giá combo</span><span data-x="bundle">- 0 đ</span></div>
+                <div class="text-success d-none" id="rowPlatform"><span>Voucher sàn</span><span data-x="platform">- 0 đ</span></div>
+                <div class="text-success d-none" id="rowCoin"><span>Dùng xu</span><span data-x="coin">- 0 đ</span></div>
+                <div><span>Phí vận chuyển (<span data-out="cart-shops">0</span> shop)</span><span data-out="cart-ship">0 đ</span></div>
+                <div class="text-success d-none" id="rowShipDisc"><span>Giảm phí vận chuyển</span><span data-x="shipdisc">- 0 đ</span></div>
+                <div class="total"><span>Tổng thanh toán</span><strong class="price fs-6" data-out="cart-total">0 đ</strong></div>
+            </div>
+
+            <button type="submit" form="checkoutForm" class="btn-buy w-100 mt-3" id="checkoutBtn">Đặt hàng</button>
+            <div class="small text-muted mt-2">Đơn hàng nhiều shop sẽ tự tách theo từng shop.</div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="panel text-center py-5">
+    <i class="bi bi-bag fs-1 text-muted"></i>
+    <p class="mt-2 mb-1 fw-semibold">Giỏ hàng của bạn đang trống</p>
+    <p class="text-muted small mb-3">Khám phá sản phẩm từ các gian hàng và thêm vào giỏ nhé.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Mua sắm ngay</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.CART_EXTRAS = {
+    coinBalance: {{ coin_balance|int }},
+    coinMaxPercent: {{ coin_max_percent|int }},
+    deals: {{ bundle_deals|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/checkout_ext.js') }}"></script>
+{% endblock %}

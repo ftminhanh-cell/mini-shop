@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "macros.html" import wish_btn, report_btn %}
+{% block title %}{{ shop.shop_name }} - Gian hàng trên Mini Shop{% endblock %}
+{% block content %}
+<section class="panel p-4 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            {% if shop.avatar_url %}
+                <img src="{{ url_for('static', filename='uploads/' ~ shop.avatar_url) }}" alt="{{ shop.shop_name }}"
+                     class="rounded-circle border object-fit-cover" width="76" height="76">
+            {% else %}
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-3 flex-shrink-0"
+                     style="width:76px;height:76px">{{ shop.shop_name[:1]|upper }}</div>
+            {% endif %}
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h1 class="h4 fw-bold mb-0">{{ shop.shop_name }}</h1>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                        <i class="bi bi-patch-check-fill me-1"></i>Shop đã xác minh
+                    </span>
+                </div>
+                <div class="small text-muted mt-1">
+                    <i class="bi bi-person me-1"></i>Chủ shop: <strong>{{ shop.owner_name }}</strong>
+                    {% if shop.address %} · <i class="bi bi-geo-alt me-1"></i>{{ shop.address }}{% endif %}
+                </div>
+                <div class="small text-muted">
+                    <i class="bi bi-calendar-check me-1"></i>Tham gia từ {{ shop.approved_at.strftime('%d/%m/%Y') if shop.approved_at else shop.registered_at.strftime('%d/%m/%Y') }}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+        {% if session.get('user') and session['user'].role == 'user' and session['user'].id != shop.user_id %}
+            <form method="POST" action="{{ url_for('shop_follow', seller_id=shop.seller_id) }}">
+                <button type="submit" class="btn btn-sm w-100 {{ 'btn-outline-secondary' if is_following else 'btn-outline-danger' }}"><i class="bi bi-heart{{ '-fill' if is_following else '' }} me-1"></i>{{ 'Đang theo dõi' if is_following else 'Theo dõi' }}</button>
+            </form>
+        {% endif %}
+        <div class="small text-muted text-center">{{ followers }} người theo dõi</div>
+        {% if not session.get('user') %}
+            <a href="{{ url_for('login', next=request.path) }}" class="btn btn-primary btn-sm"><i class="bi bi-chat-dots me-1"></i>Chat với shop</a>
+        {% elif session['user'].role == 'user' and session['user'].id != shop.user_id %}
+            <form method="POST" action="{{ url_for('chat_start', seller_id=shop.seller_id) }}">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-chat-dots me-1"></i>Chat với shop</button>
+            </form>
+        {% endif %}
+        <div class="text-center">{{ report_btn('shop', shop.seller_id, 'Báo cáo shop') }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 text-center">
+            <div class="px-3 py-2 bg-light rounded border">
+                <div class="fw-bold fs-5 text-primary">{{ total }}</div>
+                <small class="text-muted">Sản phẩm</small>
+            </div>
+            <div class="px-3 py-2 bg-light rounded border">
+                <div class="fw-bold fs-5 text-success">{{ shop_stats.total_sold or 0 }}</div>
+                <small class="text-muted">Đã bán</small>
+            </div>
+            <div class="px-3 py-2 bg-light rounded border">
+                <div class="fw-bold fs-5 text-warning">
+                    {% if shop_stats.avg_rating %}{{ "%.1f"|format(shop_stats.avg_rating) }} ★{% else %}Chưa có{% endif %}
+                </div>
+                <small class="text-muted">{{ shop_stats.review_count or 0 }} đánh giá</small>
+            </div>
+        </div>
+    </div>
+
+    {% if shop.shop_description %}
+    <hr class="my-3">
+    <div class="small text-muted">
+        <strong class="text-dark"><i class="bi bi-info-circle me-1"></i>Giới thiệu gian hàng:</strong>
+        {{ shop.shop_description }}
+    </div>
+    {% endif %}
+</section>
+
+<section id="products" class="panel" aria-label="Sản phẩm của shop">
+    <div class="panel-title d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Sản phẩm của {{ shop.shop_name }} ({{ total }})</span>
+        <form method="GET" action="{{ url_for('shop_profile', seller_id=shop.seller_id) }}" class="d-flex gap-2 flex-wrap">
+            <input type="search" name="kw" value="{{ kw }}" class="form-control form-control-sm" placeholder="Tìm trong shop..." style="width:190px">
+            <select name="cat" class="form-select form-select-sm brand-filter" data-autosubmit>
+                <option value="">Tất cả danh mục</option>
+                {% for c in categories %}
+                <option value="{{ c.categories_id }}" {% if cat_id == c.categories_id %}selected{% endif %}>{{ c.categories_name }}</option>
+                {% endfor %}
+            </select>
+            <select name="sort" class="form-select form-select-sm brand-filter" data-autosubmit>
+                <option value="new" {% if sort == 'new' %}selected{% endif %}>Mới nhất</option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Giá tăng dần</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Giá giảm dần</option>
+                <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Đánh giá cao</option>
+            </select>
+            {% if kw or cat_id or sort != 'new' %}
+                <a href="{{ url_for('shop_profile', seller_id=shop.seller_id) }}" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if products %}
+    <div class="product-grid">
+        {% for p in products %}
+        {% set soldout = (p.stock or 0) <= 0 %}
+        <article class="product-card {% if soldout %}is-soldout{% endif %}">
+            <a href="{{ url_for('product_detail', product_id=p.product_id) }}" class="product-media" tabindex="-1" aria-hidden="true">
+                {% if p.image_url %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ p.image_url) }}" alt="" loading="lazy">
+                {% else %}
+                    <span class="placeholder-icon"><i class="bi bi-image"></i></span>
+                {% endif %}
+                {% if soldout %}<span class="soldout-mask">Hết hàng</span>{% endif %}
+            </a>
+            {{ wish_btn(p.product_id, p.product_id in wished, 'card-wish') }}
+            <div class="product-body">
+                <h2 class="product-name line-clamp-2">
+                    <a href="{{ url_for('product_detail', product_id=p.product_id) }}" class="stretched-link">{{ p.product_name }}</a>
+                </h2>
+                <div class="product-meta">
+                    {% if p.avg_star %}<i class="bi bi-star-fill text-warning"></i> {{ "%.1f"|format(p.avg_star) }}{% else %}Chưa có đánh giá{% endif %}
+                </div>
+                <div class="product-foot">
+                    <span class="price">
+                        {% if p.event_discount_percent %}<span class="badge bg-danger me-1">-{{ p.event_discount_percent|int }}%</span>{% endif %}
+                        {% if p.min_price != p.max_price %}<small>từ </small>{% endif %}
+                        <span class="cur">₫</span>{{ "{:,.0f}".format(p.min_price)|replace(',', '.') }}
+                    </span>
+                    <span class="tag-cat">{{ p.categories_name }}</span>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="p-3 border-top" aria-label="Phân trang">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('shop_profile', seller_id=shop.seller_id, page=page-1, **args) }}#products">&laquo;</a>
+            </li>
+            {% for n in range(1, pages + 1) %}
+                {% if n == 1 or n == pages or (n - page)|abs <= 2 %}
+                <li class="page-item {% if n == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('shop_profile', seller_id=shop.seller_id, page=n, **args) }}#products">{{ n }}</a>
+                </li>
+                {% elif (n - page)|abs == 3 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if page >= pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('shop_profile', seller_id=shop.seller_id, page=page+1, **args) }}#products">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="text-center py-5 px-3">
+        <i class="bi bi-inbox fs-1 text-muted"></i>
+        <p class="mt-2 mb-0 fw-semibold">Shop chưa có sản phẩm nào phù hợp.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

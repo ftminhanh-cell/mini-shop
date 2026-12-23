@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký tài khoản - Mini Shop{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-6 col-lg-5">
+        <div class="panel p-4">
+            <h1 class="h5 fw-bold mb-1">Tạo tài khoản mới</h1>
+            <p class="small text-muted mb-3">Đăng ký để mua sắm hoặc mở gian hàng trên Mini Shop.</p>
+            <form method="POST" action="{{ url_for('register') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Tên đăng nhập *</label>
+                    <input type="text" name="username" value="{{ form.get('username', '') }}" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Mật khẩu (tối thiểu 8 ký tự, 1 chữ hoa, 1 ký tự đặc biệt) *</label>
+                    <input type="password" name="password" class="form-control" minlength="8" pattern="(?=.*\p{Lu})(?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]).{8,}" title="Tối thiểu 8 ký tự, có ít nhất 1 chữ in hoa và 1 ký tự đặc biệt" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Họ và tên *</label>
+                        <input type="text" name="full_name" value="{{ form.get('full_name', '') }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Số điện thoại (10 số) *</label>
+                        <input type="text" name="phone" value="{{ form.get('phone', '') }}" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Email *</label>
+                    <input type="email" name="email" value="{{ form.get('email', '') }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Địa chỉ nhận hàng *</label>
+                    <input type="text" name="address" value="{{ form.get('address', '') }}" class="form-control" required>
+                </div>
+                <button type="submit" class="btn-buy w-100">Đăng ký</button>
+            </form>
+            <div class="text-center small mt-3 pt-3 border-top">
+                Đã có tài khoản? <a href="{{ url_for('login') }}" class="fw-semibold">Đăng nhập</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

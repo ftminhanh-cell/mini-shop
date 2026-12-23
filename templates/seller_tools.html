@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Công cụ người bán - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-tools me-2 text-primary"></i>Công cụ nâng cao</h1>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-sm btn-success dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel doanh thu</button>
+            <ul class="dropdown-menu">
+                {% for key, label in [('7','7 ngày'),('30','30 ngày'),('90','90 ngày'),('12m','12 tháng')] %}
+                <li><a class="dropdown-item" href="{{ url_for('seller_export_revenue', range=key) }}">{{ label }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        <a href="{{ url_for('seller_channel') }}" class="btn btn-sm btn-outline-secondary">← Kênh người bán</a>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    {% for key, label, icon in [('analytics','Thống kê sản phẩm','bar-chart'),('bundles','Combo mua kèm','boxes'),('reviews','Đánh giá','star'),('replies','Tin nhắn nhanh','chat-quote'),('bulk','Đăng hàng loạt','upload')] %}
+    <li class="nav-item"><a class="nav-link {% if tab == key %}active{% endif %}" href="{{ url_for('seller_tools', tab=key) }}"><i class="bi bi-{{ icon }} me-1"></i>{{ label }}</a></li>
+    {% endfor %}
+</ul>
+
+{% if tab == 'analytics' %}
+<div class="panel mb-3">
+    <div class="panel-title d-flex justify-content-between align-items-center">
+        <span>Hiệu quả sản phẩm</span>
+        <span class="btn-group range-switch">
+            {% for d in (7, 30, 90) %}<a class="btn btn-outline-primary {% if days == d %}active{% endif %}" href="{{ url_for('seller_tools', tab='analytics', days=d) }}">{{ d }} ngày</a>{% endfor %}
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light"><tr><th>Sản phẩm</th><th class="text-end">Lượt xem</th><th class="text-end">Đơn</th><th class="text-end">SL bán</th><th class="text-end">Doanh thu (đã giao)</th><th style="min-width:150px">Tỷ lệ chuyển đổi</th><th class="text-end">Tồn</th></tr></thead>
+            <tbody>
+            {% for s in stats %}
+            <tr>
+                <td><a href="{{ url_for('product_detail', product_id=s.product_id) }}" class="text-decoration-none">{{ s.product_name }}</a></td>
+                <td class="text-end">{{ s.views }}</td><td class="text-end">{{ s.orders }}</td><td class="text-end">{{ s.units }}</td>
+                <td class="text-end">{{ s.revenue|vnd }}</td>
+                <td>{% if s.conversion is not none %}
+                    <div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px"><div class="progress-bar" style="width:{{ [s.conversion, 100]|min }}%"></div></div><small>{{ s.conversion }}%</small></div>
+                    {% else %}<small class="text-muted">chưa có lượt xem</small>{% endif %}</td>
+                <td class="text-end">{{ s.stock }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Chưa có sản phẩm đã duyệt.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="small text-muted p-3">Tỷ lệ chuyển đổi = số đơn / lượt xem trang sản phẩm. Lượt xem được tính từ khi bật tính năng này.</div>
+</div>
+<div class="panel p-3">
+    <h2 class="h6 fw-bold"><i class="bi bi-hourglass-split me-1 text-warning"></i>Sản phẩm bán chậm ({{ days }} ngày qua không có đơn, còn tồn kho)</h2>
+    {% if slow %}
+    <ul class="mb-0 small">{% for s in slow %}<li>{{ s.product_name }} — tồn {{ s.stock }}, {{ s.views }} lượt xem</li>{% endfor %}</ul>
+    <div class="small text-muted mt-2">Gợi ý: tạo voucher hoặc combo, hoặc đăng ký sự kiện giảm giá cho các sản phẩm này.</div>
+    {% else %}<div class="small text-muted">Không có sản phẩm bán chậm. 👍</div>{% endif %}
+</div>
+
+{% elif tab == 'bundles' %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-2">Tạo combo "Mua nhiều giảm giá"</h2>
+            <form method="POST" action="{{ url_for('seller_bundle_create') }}">
+                <div class="mb-2"><input class="form-control form-control-sm" name="title" placeholder="VD: Mua 2 áo giảm 10%" required maxlength="150"></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small mb-0">Mua tối thiểu (món)</label><input type="number" name="min_qty" class="form-control form-control-sm" min="2" max="20" value="2" required></div>
+                    <div class="col-6"><label class="form-label small mb-0">Giảm (%)</label><input type="number" name="discount_percent" class="form-control form-control-sm" min="1" max="50" step="0.5" value="10" required></div>
+                    <div class="col-6"><label class="form-label small mb-0">Bắt đầu</label><input type="datetime-local" name="start_date" class="form-control form-control-sm" required></div>
+                    <div class="col-6"><label class="form-label small mb-0">Kết thúc</label><input type="datetime-local" name="end_date" class="form-control form-control-sm" required></div>
+                </div>
+                <label class="form-label small mb-1">Sản phẩm áp dụng (tổng số lượng các sản phẩm này được cộng dồn)</label>
+                <div class="border rounded p-2 mb-2" style="max-height:170px;overflow:auto">
+                    {% for p in products %}<label class="form-check d-block small"><input class="form-check-input" type="checkbox" name="product_ids" value="{{ p.product_id }}"> {{ p.product_name }}</label>
+                    {% else %}<span class="small text-muted">Chưa có sản phẩm đã duyệt.</span>{% endfor %}
+                </div>
+                <button class="btn btn-primary btn-sm w-100">Tạo combo</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        {% for d in deals %}
+        <div class="panel p-3 mb-2">
+            <div class="d-flex justify-content-between gap-2">
+                <div><strong>{{ d.title }}</strong>
+                    <span class="badge bg-{{ 'success' if d.is_active and d.running else 'secondary' }} ms-1">{{ 'Đang chạy' if d.is_active and d.running else ('Đã tắt' if not d.is_active else 'Ngoài thời gian') }}</span>
+                    <div class="small">Mua từ <strong>{{ d.min_qty }}</strong> món giảm <strong>{{ d.discount_percent|int }}%</strong> · {{ d.start_date.strftime('%d/%m/%Y %H:%M') }} → {{ d.end_date.strftime('%d/%m/%Y %H:%M') }}</div>
+                    <div class="small text-muted">{{ d.product_names }}</div></div>
+                <div class="d-flex gap-1 align-items-start">
+                    <form method="POST" action="{{ url_for('seller_bundle_action', deal_id=d.deal_id, action='toggle') }}"><button class="btn btn-sm btn-outline-secondary">{{ 'Tắt' if d.is_active else 'Bật' }}</button></form>
+                    <form method="POST" action="{{ url_for('seller_bundle_action', deal_id=d.deal_id, action='delete') }}" onsubmit="return confirm('Xóa combo?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                </div>
+            </div>
+        </div>
+        {% else %}<div class="panel p-4 text-center text-muted small">Chưa có combo nào.</div>{% endfor %}
+    </div>
+</div>
+
+{% elif tab == 'reviews' %}
+<div class="panel">
+    <div class="panel-title">Đánh giá của khách (chưa phản hồi hiện trước)</div>
+    {% for r in seller_reviews %}
+    <div class="p-3 border-bottom">
+        <div class="small"><strong>{{ r.full_name }}</strong> · {{ r.product_name }} · <span class="text-warning">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span> · <span class="text-muted">{{ r.created_at.strftime('%d/%m/%Y') }}</span></div>
+        <div class="my-1">{{ r.comment or '(không có nhận xét)' }}</div>
+        <form method="POST" action="{{ url_for('seller_review_reply', review_id=r.review_id) }}" class="d-flex gap-2">
+            <input class="form-control form-control-sm" name="reply" maxlength="1000" value="{{ r.seller_reply or '' }}" placeholder="Phản hồi của shop..." required>
+            <button class="btn btn-sm btn-primary flex-shrink-0">{{ 'Sửa' if r.seller_reply else 'Phản hồi' }}</button>
+        </form>
+    </div>
+    {% else %}<div class="p-4 text-center text-muted small">Chưa có đánh giá nào.</div>{% endfor %}
+</div>
+
+{% elif tab == 'replies' %}
+<div class="row g-3">
+    <div class="col-lg-5"><div class="panel p-3">
+        <h2 class="h6 fw-bold mb-2">Thêm tin nhắn nhanh</h2>
+        <form method="POST" action="{{ url_for('seller_reply_add') }}">
+            <textarea class="form-control form-control-sm mb-2" name="reply_text" rows="3" maxlength="300" placeholder="VD: Cảm ơn bạn đã quan tâm! Sản phẩm còn hàng, shop giao trong 2-3 ngày ạ." required></textarea>
+            <button class="btn btn-primary btn-sm">Thêm</button>
+        </form>
+        <div class="small text-muted mt-2">Các câu này hiện thành nút bấm nhanh trong khung chat khi bạn trả lời khách.</div>
+    </div></div>
+    <div class="col-lg-7"><div class="panel">
+        {% for q in replies %}
+        <div class="d-flex justify-content-between align-items-center gap-2 p-2 px-3 border-bottom small">
+            <span>{{ q.reply_text }}</span>
+            <form method="POST" action="{{ url_for('seller_reply_delete', reply_id=q.reply_id) }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form>
+        </div>
+        {% else %}<div class="p-4 text-center text-muted small">Chưa có tin nhắn nhanh.</div>{% endfor %}
+    </div></div>
+</div>
+
+{% elif tab == 'bulk' %}
+<div class="panel p-4">
+    <h2 class="h6 fw-bold">Đăng sản phẩm hàng loạt bằng file CSV</h2>
+    <ol class="small">
+        <li>Tải <a href="{{ url_for('seller_bulk_template') }}">file mẫu</a> và mở bằng Excel.</li>
+        <li>Mỗi dòng là một biến thể. Các dòng cùng <code>product_name</code> sẽ gộp thành một sản phẩm.</li>
+        <li>Cột bắt buộc: <code>product_name, category, sku, price, quantity</code>. Cột tùy chọn: <code>brand, description, size, color</code>.</li>
+        <li>Lưu lại dạng <strong>CSV UTF-8</strong> và tải lên (tối đa {{ max_rows }} dòng). Sản phẩm sẽ chờ duyệt; ảnh thêm sau ở Kênh người bán.</li>
+    </ol>
+    <div class="small mb-3">Danh mục hợp lệ: {% for c in category_names %}<span class="badge bg-light text-dark border">{{ c }}</span> {% endfor %}</div>
+    <form method="POST" action="{{ url_for('seller_bulk_upload') }}" enctype="multipart/form-data" class="d-flex gap-2">
+        <input type="file" name="file" accept=".csv" class="form-control form-control-sm" required>
+        <button class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-upload me-1"></i>Tải lên</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

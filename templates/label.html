@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Phiếu giao hàng #{{ order.order_id }}</title>
+<style>
+ body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:16px;color:#111}
+ .label{width:420px;border:2px solid #111;padding:12px;margin:0 auto}
+ .row{display:flex;justify-content:space-between;gap:8px}
+ h1{font-size:18px;margin:0 0 6px} h2{font-size:13px;margin:10px 0 3px;text-transform:uppercase;color:#444}
+ .big{font-size:22px;font-weight:700;letter-spacing:2px} .box{border:1px dashed #111;padding:6px;margin-top:8px}
+ .cod{font-size:20px;font-weight:700} table{width:100%;border-collapse:collapse;font-size:12px} td,th{border-bottom:1px solid #ccc;padding:3px;text-align:left}
+ .bar{font-family:'Libre Barcode 39',monospace;font-size:34px;letter-spacing:3px;text-align:center}
+ .noprint{text-align:center;margin-bottom:12px} @media print{.noprint{display:none} body{padding:0}}
+</style></head><body>
+<div class="noprint"><button onclick="window.print()">In phiếu giao hàng</button> <a href="{{ url_for('seller_channel') }}">← Quay lại</a></div>
+<div class="label">
+  <div class="row"><h1>{{ shop.shop_name }}</h1><div>{{ pay.provider_name or '' }}</div></div>
+  <div style="font-size:12px">Gửi từ: {{ shop.shop_address or '—' }}</div>
+  <div class="big" style="text-align:center">{{ pay.tracking_code or ('#' ~ order.order_id) }}</div>
+  <h2>Người nhận</h2>
+  <div><strong>{{ order.full_name }}</strong> · {{ order.phone }}</div>
+  <div>{{ order.shipping_address }}</div>
+  <h2>Hàng hóa (đơn #{{ order.order_id }})</h2>
+  <table><tr><th>Sản phẩm</th><th>Phân loại</th><th>SL</th></tr>
+  {% for i in items %}<tr><td>{{ i.product_name }}</td><td>{{ i.color or '' }} {{ i.size or '' }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</table>
+  <div class="box row"><div>Tiền thu hộ (COD)</div><div class="cod">{{ "{:,.0f}".format(cod).replace(",", ".") }} đ</div></div>
+</div>
+</body></html>

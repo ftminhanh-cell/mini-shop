@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập - Mini Shop{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-5 col-lg-4">
+        <div class="panel p-4">
+            <h1 class="h5 fw-bold mb-1">Đăng nhập</h1>
+            <p class="small text-muted mb-3">Nhập tên đăng nhập và mật khẩu của bạn.</p>
+
+            <form method="POST" action="{{ url_for('login') }}">
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Tên đăng nhập</label>
+                    <input type="text" name="username" class="form-control" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Mật khẩu</label>
+                    <div class="input-group">
+                        <input type="password" name="password" class="form-control" autocomplete="current-password" required>
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Hiện mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-buy w-100">Đăng nhập</button>
+                <div class="text-end small mt-2"><a href="{{ url_for('forgot_password') }}">Quên mật khẩu?</a></div>
+            </form>
+
+            <div class="text-center small mt-3 pt-3 border-top">
+                Chưa có tài khoản? <a href="{{ url_for('register') }}" class="fw-semibold">Đăng ký</a>
+            </div>
+            <details class="small text-muted mt-2">
+                <summary class="cursor-pointer">Tài khoản thử nghiệm</summary>
+                <div class="mt-1">
+                    Admin: <code>admin</code> / <code>admin123</code><br>
+                    Khách: <code>khachhang01</code> / <code>123456</code><br>
+                    Chủ shop: <code>nguoiban01</code> / <code>123456</code>
+                </div>
+            </details>
+        </div>
+    </div>
+</div>
+{% endblock %}

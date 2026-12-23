@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Mini Shop{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body data-auth="{{ session['user'].role if session.get('user') else 'anon' }}">
+<div class="topstrip">
+    <div class="container">
+        <span><i class="bi bi-truck"></i>Tách đơn tự động theo từng shop</span>
+        <span><i class="bi bi-coin"></i>Mua từ 100K mỗi ngày – mở khóa xu thưởng 7 ngày</span>
+        <span><i class="bi bi-ticket-perforated"></i>Voucher sàn &amp; Freeship ở giỏ hàng</span>
+    </div>
+</div>
+<header class="site-header">
+    <div class="container">
+        <div class="header-inner">
+            <a class="brand" href="{{ url_for('index') }}">
+                <span class="brand-mark"><i class="bi bi-bag-fill"></i></span>
+                <span>Mini Shop</span>
+            </a>
+
+            {% if not session.get('user') or session['user'].get('role') != 'admin' %}
+            <div class="search-wrap" id="searchWrap" data-suggest-url="{{ url_for('search_suggest') }}">
+                <form class="search-box" method="GET" action="{{ url_for('index') }}" id="searchForm">
+                    <input type="search" name="kw" id="searchInput" value="{{ request.args.get('kw','') }}" autocomplete="off"
+                           placeholder="Tìm áo thun, quần jeans, phụ kiện..." aria-label="Tìm sản phẩm">
+                    <button type="submit" aria-label="Tìm"><i class="bi bi-search"></i></button>
+                </form>
+                <div class="suggest-box d-none" id="searchSuggest" role="listbox"></div>
+            </div>
+            {% endif %}
+
+            <nav class="nav-lite">
+                <a href="{{ url_for('event_list') }}"><i class="bi bi-calendar-event me-1"></i>Sự kiện</a>
+                {% if session.get('user') %}
+                    {% set u = session['user'] %}
+                    {% if u.role == 'admin' %}
+                        <a href="{{ url_for('admin_panel') }}">Quản trị</a>
+                        {% if pending_claims is not none %}<a href="{{ url_for('admin_panel') }}#money-issues" id="claimLink" class="text-danger fw-bold{% if not pending_claims %} d-none{% endif %}"
+                            data-url="{{ url_for('admin_payment_claims_api') }}" data-keys="{% for c in pending_claims %}{{ c.order_id }}:{{ c.claim_at }}|{% endfor %}"><i class="bi bi-cash-coin me-1"></i>Báo chuyển tiền <span class="badge bg-danger" id="claimCount">{{ pending_claims|length }}</span></a>{% endif %}
+                        {% if pending_payouts %}<a href="{{ url_for('admin_panel') }}#withdrawals" class="text-danger fw-bold"><i class="bi bi-bell-fill me-1"></i>Rút tiền <span class="badge bg-danger">{{ pending_payouts|length }}</span></a>{% endif %}
+                        <a href="{{ url_for('admin_events') }}">Sự kiện</a>
+                        <a href="{{ url_for('admin_tools') }}">Công cụ</a>
+                    {% else %}
+                        <a href="{{ url_for('cart') }}" class="position-relative" aria-label="Giỏ hàng">
+                            <i class="bi bi-bag fs-5"></i>
+                            {% if cart_count %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+                        </a>
+                        <a href="{{ url_for('notifications_page') }}" class="position-relative" aria-label="Thông báo">
+                            <i class="bi bi-bell fs-5"></i>
+                            {% if unread_notifications %}<span class="cart-badge">{{ unread_notifications }}</span>{% endif %}
+                        </a>
+                        <a href="{{ url_for('chat_page') }}" class="position-relative" aria-label="Tin nhắn">
+                            <i class="bi bi-chat-dots fs-5"></i>
+                            <span class="cart-badge{% if not chat_unread %} d-none{% endif %}" id="chatBadge">{{ chat_unread }}</span>
+                        </a>
+                        <a href="{{ url_for('my_orders') }}">Đơn hàng</a>
+                        <a href="{{ url_for('seller_channel') }}">Bán hàng</a>
+                    {% endif %}
+                    <div class="dropdown">
+                        <button class="user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar">
+                                {% if u.get('avatar') %}<img src="{{ url_for('static', filename='uploads/' ~ u.avatar) }}" alt="">
+                                {% else %}{{ u.name[:1]|upper }}{% endif %}
+                            </span>
+                            <span class="d-none d-md-inline text-truncate" style="max-width:120px">{{ u.name }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="bi bi-person me-2"></i>Tài khoản của tôi</a></li>
+                            {% if u.role != 'admin' %}
+                            <li><a class="dropdown-item" href="{{ url_for('wishlist') }}"><i class="bi bi-heart me-2"></i>Sản phẩm yêu thích</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('my_orders') }}"><i class="bi bi-receipt me-2"></i>Đơn mua</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('seller_channel') }}"><i class="bi bi-shop me-2"></i>Kênh người bán</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('seller_events') }}"><i class="bi bi-megaphone me-2"></i>Đăng ký sự kiện</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('address_book') }}"><i class="bi bi-geo-alt me-2"></i>Sổ địa chỉ</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('coins_page') }}"><i class="bi bi-coin me-2"></i>Xu của tôi{% if account_info %} ({{ account_info.coins }}){% endif %}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('following_page') }}"><i class="bi bi-heart-pulse me-2"></i>Shop đang theo dõi</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Đăng nhập</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-sm btn-primary text-white">Đăng ký</a>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+</header>
+{% if account_info and account_info.email and not account_info.email_verified %}
+<div class="container mt-2" id="verifyBanner">
+    <div class="alert alert-warning py-2 mb-0 small d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-envelope-exclamation me-1"></i>Email <strong>{{ account_info.email }}</strong> chưa được xác minh.</span>
+        <span class="d-flex align-items-center gap-2">
+            <form method="POST" action="{{ url_for('verify_email_send') }}" class="m-0"><button class="btn btn-sm btn-outline-dark py-0">Gửi email xác minh</button></form>
+            <button type="button" class="btn-close btn-sm" id="verifyBannerClose" aria-label="Ẩn"></button>
+        </span>
+    </div>
+</div>
+{% endif %}
+
+<main class="container py-3 py-md-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert"
+                 {% if category == 'success' %}data-autodismiss="3500"{% endif %}>
+                {{ message }}
+                <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+{% if session.get('user') and session['user'].role == 'user' %}
+<a href="{{ url_for('coins_page') }}" class="coin-fab" id="coinFab" aria-label="Trung tâm xu">
+    <i class="bi bi-coin"></i><span class="label"><span id="coinFabBalance">{{ account_info.coins if account_info else 0 }}</span> xu</span>
+    <span class="dot" id="coinFabDot">!</span>
+</a>
+{% endif %}
+{% if not session.get('user') or session['user'].role == 'user' %}
+<div class="modal fade" id="coinPromo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content coin-promo">
+        <div class="coin-promo-top">
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            <div class="big"><i class="bi bi-coin text-warning"></i></div>
+            <h5 class="fw-bold mt-2 mb-0" id="cpTitle">Thử thách 7 ngày</h5>
+        </div>
+        <div class="modal-body" id="cpBody"></div>
+    </div></div>
+</div>
+{% endif %}
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-6">
+                <strong class="text-dark">Mini Shop</strong> — Sàn thương mại điện tử nhiều gian hàng.
+                <div class="mt-1">Thanh toán an toàn · Tách đơn tự động theo từng shop · Đánh giá minh bạch.</div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <a href="{{ url_for('index') }}">Trang chủ</a> ·
+                <a href="{{ url_for('event_list') }}">Sự kiện</a> ·
+                <a href="{{ url_for('seller_channel') }}">Mở gian hàng</a> ·
+                <a href="{{ url_for('profile') }}">Tài khoản</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/features.js') }}"></script>
+<script src="{{ url_for('static', filename='js/payment_claim.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,59 @@
+{% set STATUS_META = {
+    'Cho xac nhan': ('Chờ xác nhận', 'warning text-dark'),
+    'Da xac nhan':  ('Đã xác nhận',  'info text-dark'),
+    'Dang giao':    ('Đang giao',    'primary'),
+    'Da giao':      ('Đã giao',      'success'),
+    'Da huy':       ('Đã hủy',       'secondary'),
+    'Cho duyet':    ('Chờ duyệt',    'warning text-dark'),
+    'Da duyet':     ('Đã duyệt',     'success'),
+    'Tu choi':      ('Từ chối',      'danger'),
+    'Hoat dong':    ('Hoạt động',    'success'),
+    'Khoa':         ('Đã khóa',      'danger'),
+} %}
+
+{% macro status_badge(status) -%}
+{%- set m = STATUS_META.get(status, (status, 'secondary')) -%}
+<span class="badge bg-{{ m[1] }}">{{ m[0] }}</span>
+{%- endmacro %}
+
+{% macro wish_btn(product_id, active, extra_class='') -%}
+{% if session.get('user') and session['user'].role != 'admin' %}
+<form method="POST" action="{{ url_for('wishlist_toggle', product_id=product_id) }}" class="{{ extra_class }}">
+    <button type="submit" class="btn-wish {% if active %}is-active{% endif %}"
+            aria-label="{{ 'Bỏ yêu thích' if active else 'Thêm vào yêu thích' }}">
+        <i class="bi bi-heart{% if active %}-fill{% endif %}"></i>
+    </button>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{% macro thumb(image_url, size=56) -%}
+{% if image_url %}
+    <img src="{{ url_for('static', filename='uploads/' ~ image_url) }}" width="{{ size }}" height="{{ size }}"
+         alt="" class="rounded border object-fit-cover flex-shrink-0">
+{% else %}
+    <span class="rounded border bg-light text-muted d-inline-flex align-items-center justify-content-center flex-shrink-0"
+          style="width:{{ size }}px;height:{{ size }}px"><i class="bi bi-image"></i></span>
+{% endif %}
+{%- endmacro %}
+
+{% macro report_btn(target_type, target_id, label='Báo cáo') -%}
+{% if session.get('user') and session['user'].role == 'user' %}
+<button type="button" class="btn btn-link btn-sm text-muted p-0" data-bs-toggle="modal" data-bs-target="#reportModal{{ target_type }}{{ target_id }}"><i class="bi bi-flag me-1"></i>{{ label }}</button>
+<div class="modal fade" id="reportModal{{ target_type }}{{ target_id }}" tabindex="-1">
+    <div class="modal-dialog"><form class="modal-content" method="POST" action="{{ url_for('submit_report') }}">
+        <input type="hidden" name="target_type" value="{{ target_type }}"><input type="hidden" name="target_id" value="{{ target_id }}">
+        <div class="modal-header"><h5 class="modal-title">Báo cáo vi phạm</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <label class="form-label small fw-semibold">Lý do</label>
+            <select name="reason" class="form-select mb-2" required>
+                {% for r in ['Hàng giả / nhái','Sai mô tả','Lừa đảo','Nội dung không phù hợp','Hàng cấm / vi phạm pháp luật','Khác'] %}<option>{{ r }}</option>{% endfor %}
+            </select>
+            <label class="form-label small fw-semibold">Chi tiết (tùy chọn)</label>
+            <textarea name="detail" class="form-control" rows="3" maxlength="1000"></textarea>
+        </div>
+        <div class="modal-footer"><button class="btn btn-danger btn-sm">Gửi báo cáo</button></div>
+    </form></div>
+</div>
+{% endif %}
+{%- endmacro %}

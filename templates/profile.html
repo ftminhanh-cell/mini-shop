@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản của tôi - Mini Shop{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel p-4 text-center mb-3">
+            {% if profile.get('avatar_url') %}
+                <img src="{{ url_for('static', filename='uploads/' ~ profile.avatar_url) }}" alt="" class="rounded-circle border object-fit-cover mb-2" width="92" height="92">
+            {% else %}
+                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold fs-2 mb-2" style="width:92px;height:92px">
+                    {{ profile.full_name[:1]|upper }}
+                </div>
+            {% endif %}
+            <h1 class="h5 fw-bold mb-0">{{ profile.full_name }}</h1>
+            <div class="small text-muted mb-2">@{{ profile.username }}</div>
+
+            {% if session['user'].role != 'admin' %}
+            <span class="badge bg-info text-dark mb-3">Hạng: {{ profile.rank_name or 'Thành viên' }} (Giảm {{ profile.discount_rate or 0 }}%)</span>
+            <form method="POST" action="{{ url_for('profile_avatar') }}" enctype="multipart/form-data" class="d-flex gap-1 justify-content-center">
+                <input type="file" name="avatar" accept="image/*" class="form-control form-control-sm" style="max-width:190px">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Đổi ảnh</button>
+            </form>
+            {% if shop %}
+            <hr>
+            <div class="small">
+                Gian hàng: <strong>{{ shop.shop_name }}</strong><br>
+                {% if shop.approved_at %}
+                    <a href="{{ url_for('shop_profile', seller_id=shop.seller_id) }}" class="btn btn-sm btn-outline-success mt-2">Xem trang gian hàng</a>
+                {% else %}
+                    <span class="badge bg-warning text-dark mt-1">Đang chờ duyệt</span>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        {% if session['user'].role != 'admin' and account_info %}
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-person-check text-primary me-1"></i>Xác minh &amp; tiện ích</h2>
+            <div class="small mb-1">Email: {% if account_info.email_verified %}<span class="badge bg-success">Đã xác minh</span>{% else %}<span class="badge bg-warning text-dark">Chưa xác minh</span>
+                <form method="POST" action="{{ url_for('verify_email_send') }}" class="d-inline"><button class="btn btn-link btn-sm p-0 ms-1">Gửi lại</button></form>{% endif %}</div>
+            <div class="small mb-2">Điện thoại: {% if account_info.phone_verified %}<span class="badge bg-success">Đã xác minh</span>{% else %}<span class="badge bg-warning text-dark">Chưa xác minh</span>
+                <a href="{{ url_for('verify_phone') }}" class="ms-1">Xác minh bằng OTP</a>{% endif %}</div>
+            <div class="d-grid gap-1">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('address_book') }}"><i class="bi bi-geo-alt me-1"></i>Sổ địa chỉ</a>
+                <a class="btn btn-sm btn-outline-warning" href="{{ url_for('coins_page') }}"><i class="bi bi-coin me-1"></i>Xu của tôi ({{ account_info.coins }})</a>
+                <a class="btn btn-sm btn-outline-danger" href="{{ url_for('following_page') }}"><i class="bi bi-heart me-1"></i>Shop đang theo dõi</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if session['user'].role != 'admin' %}
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-award text-primary me-1"></i>Tiến độ hạng thành viên</h2>
+            <div class="row g-2 text-center mb-3">
+                <div class="col-4">
+                    <div class="p-2 rounded bg-light border">
+                        <div class="fw-bold">{{ stats.orders or 0 }}</div>
+                        <small class="text-muted" style="font-size:11px">Đơn hàng</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 rounded bg-light border">
+                        <div class="fw-bold text-success text-truncate">{{ (stats.spent or 0)|vnd }}</div>
+                        <small class="text-muted" style="font-size:11px">Đã chi tiêu</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 rounded bg-light border">
+                        <div class="fw-bold text-danger">{{ stats.wishlist or 0 }}</div>
+                        <small class="text-muted" style="font-size:11px">Yêu thích</small>
+                    </div>
+                </div>
+            </div>
+            {% if next_rank %}
+                {% set spent_val = (stats.spent or 0)|float %}
+                {% set target_val = (next_rank.min_spent or 1)|float %}
+                {% set pct = ((spent_val / target_val) * 100)|round|int %}
+                {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+                {% if pct < 0 %}{% set pct = 0 %}{% endif %}
+                {% set remain = next_rank.min_spent - (stats.spent or 0) %}
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Hạng tiếp: <strong>{{ next_rank.rank_name }}</strong> (-{{ next_rank.discount_rate }}%)</span>
+                    <span class="fw-semibold">{{ pct }}%</span>
+                </div>
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ pct }}%" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="small text-muted">
+                    Chi tiêu thêm <strong class="text-dark">{{ remain|vnd }}</strong> từ đơn giao thành công để thăng hạng.
+                </div>
+            {% else %}
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="small text-success fw-semibold">
+                    <i class="bi bi-stars me-1"></i>Bạn đã đạt hạng thành viên cao nhất!
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        {% if session['user'].role != 'admin' %}
+        <div class="panel p-4 mb-3">
+            <h2 class="h6 fw-bold mb-3">Thông tin cá nhân</h2>
+            <form method="POST" action="{{ url_for('profile_update') }}">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Họ và tên</label>
+                        <input name="full_name" value="{{ profile.full_name }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Số điện thoại</label>
+                        <input name="phone" value="{{ profile.phone or '' }}" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" value="{{ profile.email }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Địa chỉ mặc định</label>
+                    <input name="address" value="{{ profile.address or '' }}" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Lưu thông tin</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="panel p-4">
+            <h2 class="h6 fw-bold mb-3">Đổi mật khẩu</h2>
+            <form method="POST" action="{{ url_for('profile_password') }}">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4"><input type="password" name="old_password" class="form-control form-control-sm" placeholder="Mật khẩu hiện tại" required></div>
+                    <div class="col-md-4"><input type="password" name="new_password" class="form-control form-control-sm" placeholder="Mật khẩu mới" minlength="8" pattern="(?=.*\p{Lu})(?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]).{8,}" title="Tối thiểu 8 ký tự, có ít nhất 1 chữ in hoa và 1 ký tự đặc biệt" required></div>
+                    <div class="col-md-4"><input type="password" name="confirm_password" class="form-control form-control-sm" placeholder="Nhập lại mật khẩu mới" required></div>
+                </div>
+                <div class="form-text mb-2">Mật khẩu mới tối thiểu 8 ký tự, 1 chữ hoa, 1 ký tự đặc biệt.</div>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Cập nhật mật khẩu</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

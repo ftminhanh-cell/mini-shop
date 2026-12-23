@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge %}
+{% block title %}Công cụ quản trị - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-shield-check me-2 text-primary"></i>Công cụ quản trị</h1>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-sm btn-success dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel doanh thu sàn</button>
+            <ul class="dropdown-menu">{% for key, label in [('7','7 ngày'),('30','30 ngày'),('90','90 ngày'),('12m','12 tháng')] %}
+                <li><a class="dropdown-item" href="{{ url_for('admin_export_revenue', range=key) }}">{{ label }}</a></li>{% endfor %}</ul>
+        </div>
+        <a href="{{ url_for('admin_panel') }}" class="btn btn-sm btn-outline-secondary">← Bảng điều khiển</a>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    {% for key, label, icon in [('vouchers','Voucher sàn','ticket-perforated'),('coins','Xu & nhiệm vụ','coin'),('reports','Báo cáo vi phạm','flag'),('staff','Nhân viên & phân quyền','people'),('audit','Nhật ký thao tác','journal-text')] %}
+    <li class="nav-item"><a class="nav-link {% if tab == key %}active{% endif %}" href="{{ url_for('admin_tools', tab=key) }}"><i class="bi bi-{{ icon }} me-1"></i>{{ label }}</a></li>
+    {% endfor %}
+</ul>
+
+{% if tab == 'vouchers' %}
+<div class="row g-2 mb-3 text-center">
+    <div class="col-6 col-md-3"><div class="stat-tile"><span class="stat-label">Voucher giảm giá đã tài trợ</span><strong>{{ promo_cost.voucher|vnd }}</strong></div></div>
+    <div class="col-6 col-md-3"><div class="stat-tile"><span class="stat-label">Freeship đã tài trợ</span><strong>{{ promo_cost.ship|vnd }}</strong></div></div>
+    <div class="col-6 col-md-3"><div class="stat-tile"><span class="stat-label">Xu khách đã dùng</span><strong>{{ promo_cost.coin|vnd }}</strong></div></div>
+    <div class="col-6 col-md-3"><div class="stat-tile"><span class="stat-label">Xu đã thưởng</span><strong>{{ promo_cost.earned }}</strong></div></div>
+</div>
+<div class="small text-muted mb-3">Chi phí trên tính cho các đơn đã giao. Sàn chịu khoản giảm giá sàn/freeship/xu; hoa hồng và tiền thực nhận của shop không bị ảnh hưởng.</div>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="panel p-3">
+        <h2 class="h6 fw-bold mb-2">Tạo voucher sàn</h2>
+        <form method="POST" action="{{ url_for('admin_voucher_create') }}">
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small mb-0">Mã</label><input class="form-control form-control-sm text-uppercase" name="code" required minlength="4" maxlength="40" placeholder="SALE50K"></div>
+                <div class="col-6"><label class="form-label small mb-0">Loại</label><select class="form-select form-select-sm" name="voucher_type"><option value="discount">Giảm giá đơn hàng</option><option value="freeship">Miễn phí vận chuyển</option></select></div>
+                <div class="col-12"><label class="form-label small mb-0">Tên hiển thị</label><input class="form-control form-control-sm" name="title" required maxlength="150" placeholder="Giảm 50K cho đơn từ 300K"></div>
+                <div class="col-4"><label class="form-label small mb-0">Giảm (%)</label><input type="number" class="form-control form-control-sm" name="discount_percent" min="0" max="100" step="0.5" value="0"></div>
+                <div class="col-4"><label class="form-label small mb-0">Giảm (đ)</label><input type="number" class="form-control form-control-sm" name="discount_amount" min="0" value="0"></div>
+                <div class="col-4"><label class="form-label small mb-0">Giảm tối đa (đ)</label><input type="number" class="form-control form-control-sm" name="max_discount" min="0"></div>
+                <div class="col-4"><label class="form-label small mb-0">Đơn tối thiểu</label><input type="number" class="form-control form-control-sm" name="min_order" min="0" value="0"></div>
+                <div class="col-4"><label class="form-label small mb-0">Tổng lượt dùng</label><input type="number" class="form-control form-control-sm" name="usage_limit" min="1" placeholder="Không giới hạn"></div>
+                <div class="col-4"><label class="form-label small mb-0">Lượt/khách</label><input type="number" class="form-control form-control-sm" name="per_user_limit" min="1" value="1"></div>
+                <div class="col-6"><label class="form-label small mb-0">Bắt đầu</label><input type="datetime-local" class="form-control form-control-sm" name="start_date" required></div>
+                <div class="col-6"><label class="form-label small mb-0">Kết thúc</label><input type="datetime-local" class="form-control form-control-sm" name="end_date" required></div>
+            </div>
+            <div class="small text-muted mt-2">Voucher giảm giá: nhập % hoặc số tiền (ưu tiên số tiền nếu &gt; 0). Freeship: "Giảm (đ)" là mức hỗ trợ phí ship tối đa (0 = miễn phí toàn bộ).</div>
+            <button class="btn btn-primary btn-sm w-100 mt-2">Tạo voucher</button>
+        </form>
+    </div></div>
+    <div class="col-lg-7">
+        {% for v in vouchers %}
+        <div class="panel p-3 mb-2">
+            <div class="d-flex justify-content-between gap-2">
+                <div>
+                    <code class="fs-6">{{ v.code }}</code>
+                    <span class="badge bg-{{ 'success' if v.is_active and v.running else 'secondary' }}">{{ 'Đang chạy' if v.is_active and v.running else ('Đã tắt' if not v.is_active else 'Ngoài thời gian') }}</span>
+                    <span class="badge bg-light text-dark border">{{ 'Freeship' if v.voucher_type == 'freeship' else 'Giảm giá' }}</span>
+                    <div class="small fw-semibold">{{ v.title }}</div>
+                    <div class="small text-muted">
+                        {% if v.voucher_type == 'freeship' %}Hỗ trợ ship {{ (v.discount_amount|vnd) if v.discount_amount > 0 else 'toàn bộ' }}
+                        {% elif v.discount_amount > 0 %}Giảm {{ v.discount_amount|vnd }}
+                        {% else %}Giảm {{ v.discount_percent|int }}%{% if v.max_discount %} (tối đa {{ v.max_discount|vnd }}){% endif %}{% endif %}
+                        · đơn từ {{ v.min_order|vnd }} · đã dùng {{ v.used }}{% if v.usage_limit %}/{{ v.usage_limit }}{% endif %} · {{ v.per_user_limit }} lượt/khách<br>
+                        {{ v.start_date.strftime('%d/%m/%Y %H:%M') }} → {{ v.end_date.strftime('%d/%m/%Y %H:%M') }}
+                    </div>
+                </div>
+                <div class="d-flex gap-1 align-items-start">
+                    <form method="POST" action="{{ url_for('admin_voucher_action', voucher_id=v.voucher_id, action='toggle') }}"><button class="btn btn-sm btn-outline-secondary">{{ 'Tắt' if v.is_active else 'Bật' }}</button></form>
+                    <form method="POST" action="{{ url_for('admin_voucher_action', voucher_id=v.voucher_id, action='delete') }}" onsubmit="return confirm('Xóa voucher?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                </div>
+            </div>
+        </div>
+        {% else %}<div class="panel p-4 text-center text-muted small">Chưa có voucher sàn.</div>{% endfor %}
+    </div>
+</div>
+
+{% elif tab == 'coins' %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-1">Cấu hình xu &amp; nhiệm vụ</h2>
+            <div class="small text-muted mb-2">Hôm nay đã phát tự động: <strong>{{ coin_used_today }}</strong> / {{ coin_cfg.daily_budget }} xu.
+                Hết ngân sách thì khách không nhận thêm quà tự động cho tới ngày mai.</div>
+            <div class="progress mb-3" style="height:8px"><div class="progress-bar bg-warning" style="width:{{ [100, (coin_used_today * 100 / coin_cfg.daily_budget) if coin_cfg.daily_budget else 100]|min }}%"></div></div>
+            <form method="POST" action="{{ url_for('admin_coin_settings') }}">
+                <div class="row g-2">
+                    {% for key, label in coin_labels.items() %}
+                    <div class="col-md-6"><label class="form-label small mb-0">{{ label }}</label>
+                        <input type="number" class="form-control form-control-sm" name="{{ key }}" min="0" value="{{ coin_cfg[key] }}" required></div>
+                    {% endfor %}
+                </div>
+                <div class="small text-muted mt-2">Gợi ý: tổng quà thử thách 7 ngày nên thấp hơn hoa hồng sàn thu được trên mức mua tối thiểu (7 ngày × mức mua/ngày × % hoa hồng).</div>
+                <button class="btn btn-primary btn-sm mt-2">Lưu cấu hình</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Cấp / điều chỉnh xu thủ công</h2>
+            <form method="POST" action="{{ url_for('admin_coin_grant') }}">
+                <input class="form-control form-control-sm mb-2" name="identifier" placeholder="Tên đăng nhập hoặc email khách" required>
+                <input class="form-control form-control-sm mb-2" type="number" name="amount" placeholder="Số xu (âm để trừ, tối đa ±500.000)" required>
+                <input class="form-control form-control-sm mb-2" name="note" placeholder="Lý do (bắt buộc, lưu vào nhật ký)" required minlength="3" maxlength="150">
+                <button class="btn btn-warning btn-sm w-100 fw-semibold">Thực hiện</button>
+            </form>
+            <div class="small text-muted mt-2">Mọi thao tác được ghi vào Nhật ký thao tác và gửi thông báo cho khách.</div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="panel">
+            <div class="panel-title">50 giao dịch quà / điều chỉnh gần nhất</div>
+            <div class="table-responsive"><table class="table table-sm mb-0 small">
+                <thead class="table-light"><tr><th>Thời gian</th><th>Khách</th><th>Loại</th><th>Nội dung</th><th class="text-end">Xu</th></tr></thead>
+                <tbody>{% for t in coin_log %}<tr><td class="text-nowrap">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ t.username }}</td>
+                    <td>{{ 'Nhiệm vụ' if t.tx_type == 'mission' else 'Điều chỉnh' }}</td><td>{{ t.note }}</td><td class="text-end fw-semibold {{ 'text-success' if t.amount > 0 else 'text-danger' }}">{{ t.amount }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-center text-muted py-4">Chưa có giao dịch.</td></tr>{% endfor %}</tbody></table></div>
+        </div>
+    </div>
+</div>
+
+{% elif tab == 'reports' %}
+<div class="panel">
+    <div class="panel-title">Báo cáo vi phạm từ khách hàng</div>
+    {% for r in reports %}
+    <div class="p-3 border-bottom">
+        <div class="d-flex justify-content-between gap-2 flex-wrap">
+            <div class="small">
+                <span class="badge bg-{{ 'warning text-dark' if r.status == 'Pending' else ('success' if r.status == 'Resolved' else 'secondary') }}">{{ {'Pending':'Chờ xử lý','Resolved':'Đã xử lý','Rejected':'Bác bỏ'}[r.status] }}</span>
+                <strong>{{ 'Sản phẩm' if r.target_type == 'product' else 'Shop' }}:</strong>
+                {% if r.target_type == 'product' %}<a href="{{ url_for('product_detail', product_id=r.target_id) }}">{{ r.target_name or ('#' ~ r.target_id) }}</a>
+                {% else %}<a href="{{ url_for('shop_profile', seller_id=r.target_id) }}">{{ r.target_name or ('#' ~ r.target_id) }}</a>{% endif %}
+                · Lý do: <strong>{{ r.reason }}</strong> · bởi {{ r.reporter }} · {{ r.created_at.strftime('%d/%m/%Y %H:%M') }}
+                {% if r.detail %}<div class="text-muted">"{{ r.detail }}"</div>{% endif %}
+                {% if r.admin_note %}<div class="text-muted">Ghi chú xử lý: {{ r.admin_note }}</div>{% endif %}
+            </div>
+            {% if r.status == 'Pending' %}
+            <form method="POST" class="d-flex gap-1 align-items-start flex-wrap">
+                <input class="form-control form-control-sm" name="admin_note" placeholder="Ghi chú" style="width:160px" maxlength="500">
+                {% if r.target_type == 'product' %}<button formaction="{{ url_for('admin_report_action', report_id=r.report_id, action='hide') }}" class="btn btn-sm btn-danger" onclick="return confirm('Gỡ sản phẩm này khỏi sàn?')">Gỡ sản phẩm</button>{% endif %}
+                <button formaction="{{ url_for('admin_report_action', report_id=r.report_id, action='resolve') }}" class="btn btn-sm btn-success">Đã xử lý</button>
+                <button formaction="{{ url_for('admin_report_action', report_id=r.report_id, action='reject') }}" class="btn btn-sm btn-outline-secondary">Bác bỏ</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}<div class="p-4 text-center text-muted small">Chưa có báo cáo nào.</div>{% endfor %}
+</div>
+
+{% elif tab == 'staff' %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel mb-3">
+            <div class="panel-title">Tài khoản quản trị</div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody>{% for a in staff %}
+                <tr>
+                    <td><code>{{ a.user_admin }}</code></td><td>{{ a.full_name }}<div class="small text-muted">{{ a.email }}</div></td>
+                    <td>{% if a.admin_id == session['user'].id %}{{ a.roles_name }}{% else %}
+                        <form method="POST" action="{{ url_for('admin_staff_role', admin_id=a.admin_id) }}" class="d-flex gap-1">
+                            <select name="roles_id" class="form-select form-select-sm">{% for r in roles %}<option value="{{ r.roles_id }}" {% if r.roles_id == a.roles_id %}selected{% endif %}>{{ r.roles_name }}</option>{% endfor %}</select>
+                            <button class="btn btn-sm btn-outline-primary">Lưu</button></form>{% endif %}</td>
+                    <td>{{ status_badge(a.status) }}</td>
+                    <td>{% if a.admin_id != session['user'].id %}<form method="POST" action="{{ url_for('admin_staff_status', admin_id=a.admin_id) }}"><button class="btn btn-sm btn-outline-{{ 'danger' if a.status == 'Hoat dong' else 'success' }}">{{ 'Khóa' if a.status == 'Hoat dong' else 'Mở khóa' }}</button></form>{% endif %}</td>
+                </tr>{% endfor %}</tbody></table></div>
+        </div>
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-2">Quyền theo vai trò</h2>
+            {% for r in roles %}
+            <form method="POST" action="{{ url_for('admin_role_permissions', role_id=r.roles_id) }}" class="border rounded p-2 mb-2">
+                <div class="fw-semibold small mb-1">{{ r.roles_name }} {% if r.roles_id == 1 %}<span class="badge bg-primary">Toàn quyền</span>{% endif %}</div>
+                <div class="d-flex flex-wrap gap-3 small">
+                    {% for p in permissions %}<label class="form-check"><input class="form-check-input" type="checkbox" name="permission_id" value="{{ p.permission_id }}" {% if (r.roles_id, p.permission_id) in role_perms %}checked{% endif %} {% if r.roles_id == 1 %}disabled{% endif %}> {{ p.permission_name }}</label>{% endfor %}
+                </div>
+                {% if r.roles_id != 1 %}<button class="btn btn-sm btn-primary mt-2">Lưu quyền</button>{% endif %}
+            </form>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Thêm nhân viên</h2>
+            <form method="POST" action="{{ url_for('admin_staff_create') }}">
+                <input class="form-control form-control-sm mb-2" name="user_admin" placeholder="Tên đăng nhập" required>
+                <input class="form-control form-control-sm mb-2" type="password" name="password" placeholder="Mật khẩu (8+ ký tự, chữ hoa, ký tự đặc biệt)" required minlength="8" pattern="(?=.*\p{Lu})(?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]).{8,}" title="Tối thiểu 8 ký tự, có ít nhất 1 chữ in hoa và 1 ký tự đặc biệt" autocomplete="new-password">
+                <input class="form-control form-control-sm mb-2" name="full_name" placeholder="Họ tên" required>
+                <input class="form-control form-control-sm mb-2" type="email" name="email" placeholder="Email" required>
+                <input class="form-control form-control-sm mb-2" name="phone" placeholder="Số điện thoại (tùy chọn)">
+                <select class="form-select form-select-sm mb-2" name="roles_id">{% for r in roles %}<option value="{{ r.roles_id }}">{{ r.roles_name }}</option>{% endfor %}</select>
+                <button class="btn btn-primary btn-sm w-100">Tạo tài khoản</button>
+            </form>
+        </div>
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-2">Tạo vai trò mới</h2>
+            <form method="POST" action="{{ url_for('admin_role_create') }}">
+                <input class="form-control form-control-sm mb-2" name="roles_name" placeholder="Tên vai trò (VD: Kế toán)" required maxlength="100">
+                <input class="form-control form-control-sm mb-2" name="description" placeholder="Mô tả" maxlength="255">
+                <button class="btn btn-outline-primary btn-sm">Tạo vai trò</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% elif tab == 'audit' %}
+<div class="panel">
+    <div class="panel-title d-flex justify-content-between align-items-center">
+        <span>Nhật ký thao tác (200 gần nhất)</span>
+        <form method="GET" class="d-flex gap-1"><input type="hidden" name="tab" value="audit">
+            <select name="admin" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Tất cả quản trị viên</option>
+                {% for a in admins %}<option value="{{ a.admin_id }}" {% if admin_filter == a.admin_id %}selected{% endif %}>{{ a.full_name }}</option>{% endfor %}</select></form>
+    </div>
+    <div class="table-responsive"><table class="table table-sm mb-0 small">
+        <thead class="table-light"><tr><th>Thời gian</th><th>Quản trị viên</th><th>Thao tác</th><th>Chi tiết</th><th>IP</th></tr></thead>
+        <tbody>{% for l in logs %}<tr><td class="text-nowrap">{{ l.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ l.admin_name }}</td><td><code>{{ l.endpoint }}</code></td><td class="text-break">{{ l.detail or '' }}</td><td>{{ l.ip }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-center text-muted py-4">Chưa có thao tác nào.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}

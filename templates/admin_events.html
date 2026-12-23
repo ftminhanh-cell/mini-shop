@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Quản lý sự kiện - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="section-kicker">Quản trị chiến dịch</span>
+        <h1 class="h3 fw-bold mb-0">Sự kiện &amp; đề cử sản phẩm</h1>
+    </div>
+    <a href="{{ url_for('admin_panel') }}" class="btn btn-sm btn-outline-secondary">← Về trang quản trị</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="panel p-4">
+            <h2 class="h5 fw-bold mb-3">Tạo sự kiện mới</h2>
+            <form method="POST" action="{{ url_for('admin_event_create') }}" enctype="multipart/form-data">
+                <div class="mb-2">
+                    <label class="form-label">Tên chiến dịch</label>
+                    <input class="form-control" name="title" required maxlength="180" placeholder="Ví dụ: Tuần lễ thời trang thu đông">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Mô tả và thể lệ</label>
+                    <textarea class="form-control" name="description" rows="3" placeholder="Điều kiện tham gia, thời gian áp dụng..."></textarea>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label">Bắt đầu</label>
+                        <input class="form-control" type="datetime-local" name="start_at" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Kết thúc</label>
+                        <input class="form-control" type="datetime-local" name="end_at" required>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Ảnh banner chiến dịch</label>
+                    <input class="form-control" type="file" name="banner" accept="image/*">
+                    <div class="form-text">Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 5MB).</div>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="is_flash" value="1" id="isFlashNew">
+                    <label class="form-check-label" for="isFlashNew"><i class="bi bi-lightning-charge-fill text-warning"></i> Đây là <strong>Flash Sale</strong> (giới hạn số suất theo số lượng shop cam kết)</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="publish" value="1" id="publishNow" checked>
+                    <label class="form-check-label" for="publishNow">Công bố ngay để các shop gửi đề cử</label>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">Tạo sự kiện</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="panel p-4">
+            <h2 class="h5 fw-bold mb-3">Đề cử sản phẩm từ các shop ({{ nominations|length }})</h2>
+            {% if nominations %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr><th>Sự kiện</th><th>Sản phẩm / Shop</th><th>Giảm giá</th><th>Cam kết</th><th>Xử lý</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for n in nominations %}
+                        <tr>
+                            <td class="small">{{ n.event_title }}</td>
+                            <td>
+                                <strong>{{ n.product_name }}</strong>
+                                <div class="small text-muted">{{ n.shop_name }} · Giá gốc {{ n.original_price|vnd }}</div>
+                                {% if n.seller_note %}<div class="small text-muted">{{ n.seller_note }}</div>{% endif %}
+                            </td>
+                            <td><span class="badge bg-danger">-{{ n.discount_percent|int }}%</span></td>
+                            <td>{{ n.committed_stock }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_event_nomination_review',nomination_id=n.nomination_id,action='approve') }}" class="d-inline">
+                                    <button class="btn btn-sm btn-success" type="submit">Duyệt</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin_event_nomination_review',nomination_id=n.nomination_id,action='reject') }}" class="d-inline">
+                                    <input type="hidden" name="admin_note" value="Chưa đạt điều kiện chương trình">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Từ chối</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-muted text-center py-4">Chưa có đề cử nào đang chờ duyệt.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="panel p-4">
+    <h2 class="h5 fw-bold mb-3">Các chiến dịch ({{ events|length }})</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th style="width:140px">Banner</th>
+                    <th>Chiến dịch</th>
+                    <th>Thời gian</th>
+                    <th>Sản phẩm</th>
+                    <th>Trạng thái</th>
+                    <th style="width:180px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for e in events %}
+                <tr>
+                    <td>
+                        {% if e.banner_url %}
+                            <img src="{{ url_for('static', filename='uploads/' ~ e.banner_url) }}"
+                                 alt="{{ e.title }}" class="rounded border object-fit-cover" style="width:128px;height:56px">
+                        {% else %}
+                            <span class="badge bg-light text-muted border">Chưa có ảnh</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ e.title }}</strong>
+                        <div class="small text-muted">{{ e.description or '' }}</div>
+                    </td>
+                    <td class="small">{{ e.start_at.strftime('%d/%m/%Y %H:%M') }}<br>đến {{ e.end_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>{{ e.product_count }}</td>
+                    <td><span class="badge {{ 'text-bg-success' if e.status=='Published' else 'text-bg-secondary' }}">{{ {'Draft':'Bản nháp','Published':'Đã công bố','Cancelled':'Đã hủy'}.get(e.status,e.status) }}</span></td>
+                    <td>
+                        <div class="d-flex flex-column gap-1">
+                            <form method="POST" action="{{ url_for('admin_event_status',event_id=e.event_id) }}">
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option value="Draft" {% if e.status=='Draft' %}selected{% endif %}>Bản nháp</option>
+                                    <option value="Published" {% if e.status=='Published' %}selected{% endif %}>Công bố</option>
+                                    <option value="Cancelled" {% if e.status=='Cancelled' %}selected{% endif %}>Hủy</option>
+                                </select>
+                            </form>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1"
+                                        data-bs-toggle="modal" data-bs-target="#editEvent{{ e.event_id }}">
+                                    <i class="bi bi-image me-1"></i>Sửa / Ảnh
+                                </button>
+                                <form method="POST" action="{{ url_for('admin_event_delete', event_id=e.event_id) }}"
+                                      data-confirm="Xóa vĩnh viễn chiến dịch '{{ e.title }}'?">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa sự kiện">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="editEvent{{ e.event_id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-lg">
+                                <form class="modal-content" method="POST"
+                                      action="{{ url_for('admin_event_edit', event_id=e.event_id) }}"
+                                      enctype="multipart/form-data">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Cập nhật chiến dịch: {{ e.title }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Tên chiến dịch</label>
+                                                <input class="form-control" name="title" value="{{ e.title }}" required maxlength="180">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Bắt đầu</label>
+                                                <input class="form-control" type="datetime-local" name="start_at"
+                                                       value="{{ e.start_at.strftime('%Y-%m-%dT%H:%M') }}" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Kết thúc</label>
+                                                <input class="form-control" type="datetime-local" name="end_at"
+                                                       value="{{ e.end_at.strftime('%Y-%m-%dT%H:%M') }}" required>
+                                            </div>
+                                            <div class="col-12">
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" name="is_flash" value="1" id="isFlash{{ e.event_id }}" {% if e.is_flash %}checked{% endif %}>
+                                                <label class="form-check-label" for="isFlash{{ e.event_id }}">Flash Sale (giới hạn suất)</label></div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label">Mô tả và thể lệ</label>
+                                                <textarea class="form-control" name="description" rows="3">{{ e.description or '' }}</textarea>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label">Ảnh banner chiến dịch</label>
+                                                <input class="form-control" type="file" name="banner" accept="image/*">
+                                                {% if e.banner_url %}
+                                                <div class="mt-2 d-flex align-items-center gap-3">
+                                                    <img src="{{ url_for('static', filename='uploads/' ~ e.banner_url) }}"
+                                                         alt="" class="rounded border object-fit-cover" style="height:64px;width:150px">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="remove_banner" value="1" id="rmBanner{{ e.event_id }}">
+                                                        <label class="form-check-label text-danger small" for="rmBanner{{ e.event_id }}">Xóa ảnh hiện tại</label>
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                                        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted">Chưa có chiến dịch.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

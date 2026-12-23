@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký sự kiện - Kênh người bán{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="section-kicker">Kênh người bán · {{ seller.shop_name }}</span>
+        <h1 class="h3 fw-bold mb-0">Đăng ký sản phẩm tham gia sự kiện</h1>
+    </div>
+    <a href="{{ url_for('seller_channel') }}" class="btn btn-sm btn-outline-secondary">← Về kênh người bán</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="panel p-4">
+            <h2 class="h5 fw-bold mb-3">Gửi đề cử sản phẩm</h2>
+            {% if events and products %}
+            <form method="POST" action="{{ url_for('seller_event_nominate') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Chọn sự kiện đang mở</label>
+                    <select name="event_id" class="form-select" required>
+                        {% for e in events %}
+                        <option value="{{ e.event_id }}">{{ e.title }} ({{ e.time_status }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Chọn sản phẩm đã duyệt</label>
+                    <select name="product_id" class="form-select" required>
+                        {% for p in products %}
+                        <option value="{{ p.product_id }}">{{ p.product_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Mức giảm (%)</label>
+                        <input type="number" name="discount_percent" class="form-control" min="1" max="90" required placeholder="VD: 15">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">SL tồn cam kết</label>
+                        <input type="number" name="committed_stock" class="form-control" min="1" required placeholder="VD: 20">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Ghi chú xét duyệt</label>
+                    <textarea name="seller_note" class="form-control" rows="2" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Gửi đề cử duyệt</button>
+            </form>
+            {% else %}
+            <p class="text-muted small mb-0">Hiện chưa có sự kiện mở hoặc shop của bạn chưa có sản phẩm nào được duyệt bán.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="panel p-4">
+            <h2 class="h5 fw-bold mb-3">Lịch sử đề cử của shop ({{ nominations|length }})</h2>
+            {% if nominations %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Sự kiện</th><th>Sản phẩm</th><th>Giảm</th><th>Trạng thái</th><th></th></tr></thead>
+                    <tbody>
+                    {% for n in nominations %}
+                    <tr>
+                        <td class="small">{{ n.event_title }}</td>
+                        <td class="fw-semibold">{{ n.product_name }}</td>
+                        <td><span class="badge bg-danger">-{{ n.discount_percent|int }}%</span></td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if n.status=='Approved' else ('bg-warning text-dark' if n.status=='Pending' else 'bg-secondary') }}">
+                                {{ n.status }}
+                            </span>
+                            {% if n.admin_note %}<div class="small text-muted">{{ n.admin_note }}</div>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if n.status == 'Pending' %}
+                            <form method="POST" action="{{ url_for('seller_event_nomination_withdraw', nomination_id=n.nomination_id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Rút đề cử</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Shop chưa gửi đề cử nào.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

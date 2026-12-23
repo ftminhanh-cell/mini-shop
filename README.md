@@ -52,6 +52,12 @@
 4. Chạy ứng dụng: `python app.py`
 5. Mở trình duyệt tại `http://127.0.0.1:5000`.
 
+### Triển khai lên Render
+- Repo có `render.yaml` để tạo Flask Web Service; Render sẽ sinh `SECRET_KEY` và chạy ứng dụng bằng Gunicorn.
+- Ứng dụng cần MySQL 8/MariaDB có thể truy cập từ Render. Render không cấp MySQL trong Blueprint này; nhập `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD` và `MYSQL_DATABASE` vào Environment của service bằng thông tin từ nhà cung cấp MySQL. Không commit các giá trị này.
+- Tạo database riêng và nạp `schema.sql` trước khi dùng website. File này chứa tài khoản mẫu; hãy đổi mật khẩu quản trị mẫu trước khi mở website cho người dùng thật. `schema_and_seed.sql` cũng chứa dữ liệu mẫu, chỉ dùng cho thử nghiệm.
+- Ảnh tải lên trong `static/uploads/` không được Git theo dõi; dùng object storage riêng nếu cần lưu ảnh lâu dài trên hosting.
+
 ### Cấu hình OTP SMS thật
 - Mặc định hệ thống dùng `SMS_PROVIDER=esms`. Đăng ký tài khoản eSMS, lấy `ESMS_API_KEY`, `ESMS_SECRET_KEY` và `ESMS_BRANDNAME` được cấp cho tài khoản.
 - Điền 3 giá trị này vào file `.env` (không điền vào `.env.example`), lưu lại và khởi động lại Flask.

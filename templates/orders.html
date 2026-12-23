@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, thumb %}
+{% block title %}Đơn mua của tôi - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">Đơn hàng của tôi</h1>
+    <div class="chip-list">
+        <a class="chip {% if not status %}active{% endif %}" href="{{ url_for('my_orders') }}">Tất cả</a>
+        {% for st, label in [('Cho xac nhan','Chờ xác nhận'),('Da xac nhan','Đã xác nhận'),('Dang giao','Đang giao'),('Da giao','Đã giao'),('Da huy','Đã hủy')] %}
+            <a class="chip {% if status == st %}active{% endif %}" href="{{ url_for('my_orders', status=st) }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+{% if orders %}
+    {% for o in orders %}
+    <div class="panel p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
+            <div class="small">
+                <strong>Đơn hàng #{{ o.order_id }}</strong> ·
+                <span class="text-muted">{{ o.order_date.strftime('%d/%m/%Y %H:%M') if o.order_date else '' }}</span> ·
+                <span class="badge bg-light text-dark border">{{ o.payment_method }} · {{ pay_label(o) }}</span>
+            </div>
+            <div>{{ status_badge(o.status) }}</div>
+        </div>
+
+        {% for it in o.get('items', []) %}
+        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+            {{ thumb(it.image_url, 52) }}
+            <div class="flex-grow-1 min-w-0">
+                <a href="{{ url_for('product_detail', product_id=it.product_id) }}" class="fw-semibold text-dark text-decoration-none d-block text-truncate">{{ it.product_name }}</a>
+                <div class="small text-muted">{{ it.color or 'Mặc định' }} · {{ it.size or 'Mặc định' }} · x{{ it.quantity }}</div>
+            </div>
+            <div class="price small">{{ it.unit_price|vnd }}</div>
+        </div>
+        {% endfor %}
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+            <div class="small">Tổng thanh toán: <strong class="price fs-6">{{ o.final_amount|vnd }}</strong></div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('order_detail', order_id=o.order_id) }}" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
+                {% if o.status == 'Cho xac nhan' and o.payment_status != 'Da thanh toan' %}
+                <form method="POST" action="{{ url_for('cancel_order', order_id=o.order_id) }}" data-confirm="Bạn chắc chắn muốn hủy đơn hàng này?">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
+                </form>
+                {% endif %}
+                {% if o.status in ('Da giao', 'Da huy') %}
+                <form method="POST" action="{{ url_for('reorder', order_id=o.order_id) }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Mua lại</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="panel text-center py-5">
+    <i class="bi bi-receipt fs-1 text-muted"></i>
+    <p class="mt-2 mb-3 fw-semibold">Bạn chưa có đơn hàng nào ở mục này.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Khám phá sản phẩm</a>
+</div>
+{% endif %}
+{% endblock %}

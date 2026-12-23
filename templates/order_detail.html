@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, thumb %}
+{% block title %}Chi tiết đơn hàng #{{ order.order_id }} - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0">Đơn hàng #{{ order.order_id }}</h1>
+        <div class="small text-muted">Đặt lúc {{ order.order_date.strftime('%d/%m/%Y %H:%M') if order.order_date else '' }}</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        {{ status_badge(order.status) }}
+        <a href="{{ url_for('my_orders') if viewer == 'buyer' else (url_for('seller_channel') if viewer == 'seller' else url_for('admin_panel')) }}"
+           class="btn btn-sm btn-outline-secondary">← Quay lại</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Sản phẩm trong đơn</h2>
+            {% for it in items %}
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    {{ thumb(it.image_url, 56) }}
+                    <div>
+                        <a href="{{ url_for('product_detail', product_id=it.product_id) }}" class="fw-semibold text-dark text-decoration-none">{{ it.product_name }}</a>
+                        <div class="small text-muted">
+                            Shop: <a href="{{ url_for('shop_profile', seller_id=it.seller_id) }}" class="text-decoration-none">{{ it.shop_name }}</a>
+                            · {{ it.color or 'Mặc định' }} / {{ it.size or 'Mặc định' }} · SL: {{ it.quantity }}
+                        </div>
+                        <div class="price small">{{ it.subtotal|vnd }}</div>
+                    </div>
+                </div>
+                {% if viewer == 'buyer' and order.status == 'Da giao' %}
+                <div class="d-flex gap-1">
+                    {% if not it.review_id %}
+                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#revModal{{ it.order_detail_id }}">Đánh giá</button>
+                    {% else %}
+                    <span class="badge bg-success-subtle text-success">Đã đánh giá</span>
+                    {% endif %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#retModal{{ it.order_detail_id }}">Đổi trả</button>
+                </div>
+
+                <!-- Modal đánh giá -->
+                <div class="modal fade" id="revModal{{ it.order_detail_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form class="modal-content" method="POST" action="{{ url_for('add_review') }}" enctype="multipart/form-data">
+                            <input type="hidden" name="order_detail_id" value="{{ it.order_detail_id }}">
+                            <div class="modal-header"><h5 class="modal-title">Đánh giá {{ it.product_name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <label class="form-label small fw-semibold">Số sao (1-5)</label>
+                                <select name="rating" class="form-select mb-2">
+                                    <option value="5">5 sao - Rất hài lòng</option>
+                                    <option value="4">4 sao - Hài lòng</option>
+                                    <option value="3">3 sao - Bình thường</option>
+                                    <option value="2">2 sao - Chưa tốt</option>
+                                    <option value="1">1 sao - Tệ</option>
+                                </select>
+                                <label class="form-label small fw-semibold">Nhận xét</label>
+                                <textarea name="comment" class="form-control mb-2" rows="3" placeholder="Chia sẻ cảm nhận về chất lượng sản phẩm..."></textarea>
+                                <label class="form-label small fw-semibold">Ảnh thực tế (tối đa 3 ảnh)</label>
+                                <input type="file" name="images" class="form-control form-control-sm" accept="image/*" multiple>
+                            </div>
+                            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Gửi đánh giá</button></div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Modal đổi trả -->
+                <div class="modal fade" id="retModal{{ it.order_detail_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form class="modal-content" method="POST" action="{{ url_for('request_return') }}">
+                            <input type="hidden" name="order_detail_id" value="{{ it.order_detail_id }}">
+                            <div class="modal-header"><h5 class="modal-title">Yêu cầu đổi trả: {{ it.product_name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Số lượng hoàn (tối đa {{ it.quantity }})</label>
+                                    <input type="number" name="quantity" value="{{ it.quantity }}" min="1" max="{{ it.quantity }}" class="form-control" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Lý do đổi trả (tối thiểu 10 ký tự)</label>
+                                    <textarea name="reason" class="form-control" rows="3" minlength="10" required placeholder="Mô tả tình trạng lỗi, sai kích cỡ..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer"><button type="submit" class="btn btn-danger btn-sm">Gửi yêu cầu</button></div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-2">Thông tin giao nhận</h2>
+            <div class="small">
+                <div><strong>Người nhận:</strong> {{ customer.full_name }} ({{ customer.phone or 'Chưa có SĐT' }})</div>
+                <div><strong>Địa chỉ:</strong> {{ order.shipping_address }}</div>
+                {% if shipment %}
+                <div><strong>Đơn vị vận chuyển:</strong> {{ shipment.provider_name }} · Mã vận đơn: <code>{{ shipment.tracking_code }}</code> ({{ shipment.shipping_status }})</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if history %}
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-1 text-primary"></i>Hành trình đơn hàng</h2>
+            <ol class="timeline list-unstyled mb-0">
+                {% for h in history|reverse %}
+                <li class="timeline-item {% if loop.first %}is-current{% endif %}">
+                    <div class="fw-semibold small">{{ h.note or h.status }}</div>
+                    <div class="text-muted" style="font-size:.78rem">{{ h.created_at.strftime('%H:%M %d/%m/%Y') }}</div>
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+        {% endif %}
+        {% if viewer == 'seller' %}
+        <a href="{{ url_for('seller_order_label', order_id=order.order_id) }}" target="_blank" class="btn btn-outline-dark btn-sm w-100 mb-3"><i class="bi bi-printer me-1"></i>In phiếu giao hàng</a>
+        {% endif %}
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Thanh toán</h2>
+            <div class="price-summary small mb-3">
+                <div><span>Tạm tính</span><span>{{ order.total_amount|vnd }}</span></div>
+                <div><span>Giảm giá</span><span class="text-success">- {{ order.discount_amount|vnd }}</span></div>
+                <div><span>Phí vận chuyển</span><span>{{ shipment.base_cost|vnd if shipment else '0 đ' }}</span></div>
+                {% if order.platform_discount %}<div class="text-success"><span>Voucher sàn{% if order.platform_voucher_code %} ({{ order.platform_voucher_code }}){% endif %}</span><span>- {{ order.platform_discount|vnd }}</span></div>{% endif %}
+                {% if order.ship_discount %}<div class="text-success"><span>Miễn/giảm phí vận chuyển{% if order.platform_voucher_code %} ({{ order.platform_voucher_code }}){% endif %}</span><span>- {{ order.ship_discount|vnd }}</span></div>{% endif %}
+                {% if order.coin_used %}<div class="text-success"><span>Dùng xu</span><span>- {{ order.coin_used|vnd }}</span></div>{% endif %}
+                {% if order.coin_earned %}<div class="text-muted"><span>Xu đã nhận</span><span>+{{ order.coin_earned }} xu</span></div>{% endif %}
+                <div class="total"><span>Tổng cộng</span><strong class="price fs-6">{{ order.final_amount|vnd }}</strong></div>
+            </div>
+
+            {% if payment %}
+            <div class="small mb-2">
+                <div><strong>Phương thức:</strong> {{ payment.payment_method }}</div>
+                <div><strong>Trạng thái:</strong> {{ pay_label(payment) }}</div>
+                {% if payment.transaction_code %}<div><strong>Mã GD:</strong> <code>{{ payment.transaction_code }}</code></div>{% endif %}
+            </div>
+
+            {% if payment.payment_status != 'Da thanh toan' and order.status != 'Da huy' %}
+                {% if payment.review_status == 'THIEU' %}
+                <div class="alert alert-warning small py-2">Mới nhận <strong>{{ payment.received_amount|vnd }}</strong> / {{ payment.amount|vnd }}.
+                    Còn thiếu <strong>{{ (payment.amount - payment.received_amount)|vnd }}</strong>.
+                    {% if payment.review_note %}<br>Ghi chú: {{ payment.review_note }}{% endif %}</div>
+                {% elif payment.review_status == 'CHUA_NHAN' %}
+                <div class="alert alert-danger small py-2">Mini Shop chưa nhận được tiền cho đơn này.
+                    {% if payment.review_note %}<br>Ghi chú: {{ payment.review_note }}{% endif %}</div>
+                {% endif %}
+                {% if viewer == 'seller' and payment.payment_method != 'COD' %}
+                <div class="alert alert-warning small py-2">Chờ thanh toán đủ, chưa thể xác nhận đơn.</div>
+                {% endif %}
+            {% endif %}
+
+            {% if viewer == 'buyer' and payment.payment_method == 'BANK_QR' and payment.payment_status != 'Da thanh toan' and order.status != 'Da huy' %}
+            <div class="alert alert-danger small py-2 mt-2">
+                <strong>Quan trọng:</strong> khi chuyển tiền, ghi đúng nội dung
+                <code class="fs-6">{{ transfer_code(order.order_id) }}</code>
+                <button type="button" class="btn btn-sm btn-outline-dark py-0" data-copy="{{ transfer_code(order.order_id) }}">Sao chép</button>
+                <div>Số tiền cần chuyển: <strong>{{ (payment.amount - payment.received_amount)|vnd }}</strong>. Chuyển xong hãy bấm nút bên dưới.</div>
+            </div>
+            {% if payment.claim_at %}
+            <div class="alert alert-info small py-2">Bạn đã báo chuyển tiền lúc {{ payment.claim_at.strftime('%H:%M %d/%m') }}. Đang chờ duyệt.</div>
+            {% else %}
+            <form method="POST" action="{{ url_for('payment_claim', order_id=order.order_id) }}" class="mb-2"
+                  data-confirm="Bạn đã chuyển {{ (payment.amount - payment.received_amount)|vnd }} với nội dung {{ transfer_code(order.order_id) }}?">
+                <button type="submit" class="btn btn-success btn-sm w-100">Tôi đã chuyển tiền</button>
+            </form>
+            {% endif %}
+            {% endif %}
+
+            {% if viewer == 'buyer' and payment.payment_status != 'Da thanh toan' and order.status != 'Da huy' and payment.payment_method not in ('COD', 'BANK_QR') %}
+            <form method="POST" action="{{ url_for('payment_start', order_id=order.order_id) }}">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Thanh toán ngay ({{ payment.payment_method }})</button>
+            </form>
+            {% endif %}
+
+            {% if viewer == 'admin' and payment.payment_method == 'BANK_QR' and payment.payment_status != 'Da thanh toan' and order.status != 'Da huy' %}
+            <form method="POST" action="{{ url_for('admin_confirm_payment', order_id=order.order_id) }}" class="mt-2"
+                  data-confirm="Bạn đã thấy đủ {{ payment.amount|vnd }} với nội dung {{ transfer_code(order.order_id) }} trong tài khoản ngân hàng?">
+                <input name="bank_ref" class="form-control form-control-sm mb-2" maxlength="60" placeholder="Mã giao dịch ngân hàng (không bắt buộc)">
+                <button type="submit" class="btn btn-success btn-sm w-100">Xác nhận đã nhận tiền</button>
+            </form>
+            {% endif %}
+
+            {% if bank_qr_url and payment.payment_status != 'Da thanh toan' and order.status != 'Da huy' %}
+            <div class="mt-3 p-2 border rounded text-center bg-light">
+                <img src="{{ bank_qr_url }}" alt="VietQR" class="img-fluid rounded mb-2" style="max-height:220px">
+                <div class="small">
+                    {% if 'uploads/' in bank_qr_url %}Số tiền cần chuyển: <strong>{{ (payment.amount - payment.received_amount)|vnd }}</strong><br>
+                    {% else %}Số tiền cần chuyển: <strong>{{ (payment.amount - payment.received_amount)|vnd }}</strong><br><strong>{{ bank_name }}</strong> · STK: <code>{{ bank_account_no }}</code><br>
+                    Chủ TK: {{ bank_account_name }}<br>{% endif %}
+                    Nội dung CK: <code>{{ transfer_code(order.order_id) }}</code>
+                    <div class="text-muted mt-2">Tài khoản nhận tiền chung của Mini Shop. Ví người bán được cộng sau khi đơn giao thành công và hệ thống trừ hoa hồng.</div>
+                    {% if not bank_webhook_ready %}<div class="alert alert-info small mt-2 mb-0">Sau khi chuyển khoản, vui lòng chờ Mini Shop kiểm tra và xác nhận.</div>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

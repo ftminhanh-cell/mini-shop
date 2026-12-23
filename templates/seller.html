@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_badge, thumb %}
+{% block title %}Kênh người bán - Mini Shop{% endblock %}
+{% block content %}
+{% if not seller %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-6">
+        <div class="panel p-4">
+            <h1 class="h4 fw-bold mb-1">Đăng ký mở gian hàng</h1>
+            <p class="small text-muted mb-3">Điền thông tin bên dưới để gửi hồ sơ xét duyệt mở shop trên Mini Shop.</p>
+            <form method="POST" action="{{ url_for('seller_channel') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Tên gian hàng (Shop) *</label>
+                    <input name="shop_name" class="form-control" required maxlength="150" placeholder="VD: Minh Anh Fashion">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Giới thiệu ngắn về shop</label>
+                    <textarea name="shop_description" class="form-control" rows="2" maxlength="1000" placeholder="Mô tả ngành hàng, cam kết chất lượng..."></textarea>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Mã số thuế *</label>
+                        <input name="tax_code" class="form-control" required maxlength="50">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Số CCCD (9 hoặc 12 số) *</label>
+                        <input name="cccd" class="form-control" required pattern="\d{9}|\d{12}">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Địa chỉ kho / cửa hàng *</label>
+                    <input name="address" class="form-control" required maxlength="255">
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Gửi hồ sơ đăng ký</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% elif not seller.approved_at %}
+<div class="panel p-5 text-center my-4">
+    <i class="bi bi-hourglass-split display-4 text-warning"></i>
+    <h1 class="h4 fw-bold mt-3">Hồ sơ gian hàng "{{ seller.shop_name }}" đang chờ duyệt</h1>
+    <p class="text-muted mb-3">Bạn sẽ nhận được thông báo ngay khi gian hàng được phê duyệt hoạt động.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm">Quay về trang chủ</a>
+</div>
+{% else %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="section-kicker">Kênh người bán</span>
+        <h1 class="h3 fw-bold mb-0">{{ seller.shop_name }}</h1>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('shop_profile', seller_id=seller.seller_id) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-shop me-1"></i>Xem trang gian hàng công khai
+        </a>
+        <a href="{{ url_for('seller_tools') }}" class="btn btn-sm btn-outline-dark"><i class="bi bi-tools me-1"></i>Công cụ nâng cao</a>
+        <a href="{{ url_for('chat_page') }}" class="btn btn-sm btn-outline-primary position-relative">
+            <i class="bi bi-chat-dots me-1"></i>Tin nhắn khách hàng
+            {% if chat_unread %}<span class="badge bg-danger rounded-pill ms-1">{{ chat_unread }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('seller_events') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-megaphone me-1"></i>Đăng ký sự kiện sàn
+        </a>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg"><div class="stat-tile"><span class="stat-label">Doanh thu đã giao</span><strong class="text-success">{{ stats.revenue|vnd }}</strong></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile"><span class="stat-label">Số dư ví shop</span><strong class="text-primary">{{ wallet_balance|vnd }}</strong></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile"><span class="stat-label">Đơn chờ xác nhận</span><strong class="text-warning">{{ stats.pending }}</strong></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile"><span class="stat-label">Sản phẩm đã bán</span><strong>{{ stats.sold }}</strong></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile"><span class="stat-label">Hoa hồng đã trích</span><strong class="text-muted">{{ commission_total|vnd }}</strong></div></div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSellerShop">Gian hàng &amp; Tổng quan</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSellerProducts">Sản phẩm &amp; Kho ({{ products|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSellerOrders">Đơn hàng ({{ orders|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSellerPromos">Voucher ({{ promotions|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSellerReturns" id="returns">Đổi trả ({{ return_requests|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSellerWallet">Ví &amp; Rút tiền</button></li>
+</ul>
+
+<div class="tab-content">
+    <!-- TAB 1: Thông tin gian hàng & tổng quan -->
+    <div class="tab-pane fade show active" id="tabSellerShop">
+        <div class="panel p-4 mb-3" data-revenue-chart data-url="{{ url_for('seller_revenue_api') }}" data-secondary-label="Thực nhận sau hoa hồng">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h5 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Biểu đồ doanh thu</h2>
+                <div class="btn-group range-switch" role="group" aria-label="Khoảng thời gian">
+                    <button type="button" class="btn btn-outline-primary" data-range="7">7 ngày</button>
+                    <button type="button" class="btn btn-outline-primary active" data-range="30">30 ngày</button>
+                    <button type="button" class="btn btn-outline-primary" data-range="90">90 ngày</button>
+                    <button type="button" class="btn btn-outline-primary" data-range="12m">12 tháng</button>
+                </div>
+            </div>
+            <div class="row g-2 mb-3 text-center">
+                <div class="col-4"><div class="stat-tile"><span class="stat-label">Doanh thu</span><strong class="text-primary" data-sum="revenue">...</strong></div></div>
+                <div class="col-4"><div class="stat-tile"><span class="stat-label">Thực nhận</span><strong class="text-success" data-sum="secondary">...</strong></div></div>
+                <div class="col-4"><div class="stat-tile"><span class="stat-label">Đơn đã giao</span><strong data-sum="orders">...</strong></div></div>
+            </div>
+            <div class="alert alert-warning py-2 small d-none js-chart-error">Không tải được dữ liệu biểu đồ. Vui lòng tải lại trang.</div>
+            <div class="row g-3">
+                <div class="col-lg-8"><div class="chart-box"><canvas class="js-revenue-canvas" aria-label="Biểu đồ doanh thu theo thời gian" role="img"></canvas></div></div>
+                <div class="col-lg-4">
+                    <div class="small fw-semibold text-center mb-1">Trạng thái đơn trong kỳ</div>
+                    <div class="chart-box"><canvas class="js-status-canvas" aria-label="Tỷ lệ trạng thái đơn hàng" role="img"></canvas></div>
+                    <div class="text-muted small text-center d-none js-status-empty">Chưa có đơn hàng trong kỳ này.</div>
+                </div>
+            </div>
+            <div class="text-muted small mt-2">Doanh thu tính trên các đơn đã giao, theo ngày đặt hàng. "Thực nhận" là số tiền sau khi trừ hoa hồng sàn.</div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="panel p-4 h-100">
+                    <h2 class="h5 fw-bold mb-3">Hồ sơ gian hàng hiển thị với người mua</h2>
+                    <form method="POST" action="{{ url_for('seller_update_profile') }}">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Tên gian hàng *</label>
+                            <input name="shop_name" value="{{ seller.shop_name }}" class="form-control" required maxlength="150">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Địa chỉ shop *</label>
+                            <input name="address" value="{{ seller.address or '' }}" class="form-control" required maxlength="255">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Mô tả giới thiệu gian hàng</label>
+                            <textarea name="shop_description" class="form-control" rows="3" maxlength="1000"
+                                      placeholder="Giới thiệu phong cách sản phẩm, chính sách hỗ trợ của shop...">{{ seller.shop_description or '' }}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Lưu thông tin gian hàng</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel p-4 mb-3">
+                    <h2 class="h6 fw-bold mb-2">Top sản phẩm bán chạy</h2>
+                    {% if top_products %}
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Sản phẩm</th><th>Đã bán</th><th class="text-end">Doanh thu</th></tr></thead>
+                        <tbody>
+                        {% for tp in top_products %}
+                        <tr><td>{{ tp.product_name }}</td><td>{{ tp.qty }}</td><td class="text-end fw-semibold">{{ tp.revenue|vnd }}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}<p class="text-muted small mb-0">Chưa có đơn giao thành công.</p>{% endif %}
+                </div>
+                <div class="panel p-4">
+                    <h2 class="h6 fw-bold mb-2 text-warning-emphasis">Cảnh báo sắp hết hàng (&le; 5)</h2>
+                    {% if low_stock %}
+                    <ul class="list-unstyled small mb-0">
+                        {% for v in low_stock %}
+                        <li class="py-1 border-bottom d-flex justify-content-between">
+                            <span>{{ v.product_name }} (<code>{{ v.sku }}</code>)</span>
+                            <span class="badge bg-warning text-dark">Còn {{ v.quantity }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}<p class="text-muted small mb-0">Tồn kho các phân loại đều ổn định.</p>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Sản phẩm & biến thể -->
+    <div class="tab-pane fade" id="tabSellerProducts">
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+                <div class="panel p-3 h-100">
+                    <h2 class="h6 fw-bold mb-2">+ Đăng sản phẩm mới</h2>
+                    <form method="POST" action="{{ url_for('seller_add_product') }}" enctype="multipart/form-data">
+                        <div class="row g-2">
+                            <div class="col-12"><input name="product_name" class="form-control form-control-sm" placeholder="Tên sản phẩm *" required></div>
+                            <div class="col-6">
+                                <select name="category_id" class="form-select form-select-sm" required>
+                                    {% for c in categories %}<option value="{{ c.categories_id }}">{{ c.categories_name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select name="brand_id" class="form-select form-select-sm">
+                                    <option value="">-- Thương hiệu --</option>
+                                    {% for b in brands %}<option value="{{ b.brand_id }}">{{ b.brand_name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-4"><input name="sku" class="form-control form-control-sm" placeholder="Mã SKU *" required></div>
+                            <div class="col-4"><input name="color" class="form-control form-control-sm" placeholder="Màu sắc"></div>
+                            <div class="col-4"><input name="size" class="form-control form-control-sm" placeholder="Kích cỡ"></div>
+                            <div class="col-6"><input type="number" name="price" class="form-control form-control-sm" placeholder="Giá bán (đ) *" min="0" required></div>
+                            <div class="col-6"><input type="number" name="quantity" class="form-control form-control-sm" placeholder="Tồn kho *" min="0" required></div>
+                            <div class="col-12"><input type="file" name="image" class="form-control form-control-sm" accept="image/*"></div>
+                            <div class="col-12"><textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Mô tả sản phẩm"></textarea></div>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary mt-2 w-100">Đăng sản phẩm</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel p-3 mb-3">
+                    <h2 class="h6 fw-bold mb-2">+ Thêm phân loại (SKU) cho sản phẩm có sẵn</h2>
+                    <form method="POST" action="{{ url_for('seller_add_variant') }}" class="row g-2">
+                        <div class="col-12">
+                            <select name="product_id" class="form-select form-select-sm" required>
+                                {% for p in products %}<option value="{{ p.product_id }}">{{ p.product_name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4"><input name="sku" class="form-control form-control-sm" placeholder="SKU mới *" required></div>
+                        <div class="col-4"><input name="color" class="form-control form-control-sm" placeholder="Màu"></div>
+                        <div class="col-4"><input name="size" class="form-control form-control-sm" placeholder="Size"></div>
+                        <div class="col-6"><input type="number" name="price" class="form-control form-control-sm" placeholder="Giá bán *" min="0" required></div>
+                        <div class="col-6"><input type="number" name="quantity" class="form-control form-control-sm" placeholder="Tồn kho *" min="0" required></div>
+                        <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Thêm phân loại</button></div>
+                    </form>
+                </div>
+                <div class="panel p-3">
+                    <h2 class="h6 fw-bold mb-2">+ Phiếu nhập kho nhanh</h2>
+                    <form method="POST" action="{{ url_for('seller_purchase_order') }}" class="row g-2">
+                        <div class="col-12">
+                            <select name="vari_id" class="form-select form-select-sm" required>
+                                {% for v in variants %}<option value="{{ v.vari_id }}">{{ v.product_name }} ({{ v.sku }} - tồn {{ v.quantity }})</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6"><input type="number" name="quantity" class="form-control form-control-sm" placeholder="Số lượng nhập *" min="1" required></div>
+                        <div class="col-6"><input type="number" name="unit_cost" class="form-control form-control-sm" placeholder="Giá vốn/sp *" min="0" required></div>
+                        <div class="col-12"><button type="submit" class="btn btn-sm btn-success w-100">Xác nhận nhập kho</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Danh sách sản phẩm của shop</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Ảnh</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Trạng thái</th><th></th></tr></thead>
+                    <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td>{{ thumb(p.image_url, 44) }}</td>
+                        <td class="fw-semibold">{{ p.product_name }}</td>
+                        <td class="small">{{ p.categories_name }}</td>
+                        <td>{{ status_badge(p.approval_status) }}</td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('seller_delete_product', product_id=p.product_id) }}" class="d-inline"
+                                  data-confirm="Xóa sản phẩm này?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel p-3">
+            <h2 class="h6 fw-bold mb-2">Quản lý giá &amp; tồn kho theo biến thể</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Màu / Size</th><th>Giá bán</th><th>Tồn kho</th><th></th></tr></thead>
+                    <tbody>
+                    {% for v in variants %}
+                    <tr>
+                        <td><code>{{ v.sku }}</code></td>
+                        <td class="small">{{ v.product_name }}</td>
+                        <td colspan="4">
+                            <form method="POST" action="{{ url_for('seller_edit_variant', vari_id=v.vari_id) }}" class="row g-1 align-items-center">
+                                <div class="col-2"><input name="color" value="{{ v.color or '' }}" class="form-control form-control-sm" placeholder="Màu"></div>
+                                <div class="col-2"><input name="size" value="{{ v.size or '' }}" class="form-control form-control-sm" placeholder="Size"></div>
+                                <div class="col-3"><input type="number" name="price" value="{{ v.price|int }}" class="form-control form-control-sm" min="0" required></div>
+                                <div class="col-2"><input type="number" name="quantity" value="{{ v.quantity }}" class="form-control form-control-sm" min="0" required></div>
+                                <div class="col-3 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật</button></div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Đơn hàng -->
+    <div class="tab-pane fade" id="tabSellerOrders">
+        <div class="panel p-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Sản phẩm</th><th>Tổng</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+                    <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td><a href="{{ url_for('order_detail', order_id=o.order_id) }}" class="fw-bold">#{{ o.order_id }}</a></td>
+                        <td class="small">{{ o.customer }}</td>
+                        <td class="small">{{ o.items }}</td>
+                        <td class="fw-semibold text-danger">{{ o.final_amount|vnd }}</td>
+                        <td>{{ status_badge(o.status) }}</td>
+                        <td>
+                            {% set nexts = flow.get(o.status, []) %}
+                            {% set pay = (o.pay_info or '').split('|') %}
+                            {% if nexts and pay|length == 2 and pay[0] != 'COD' and pay[1] != 'Da thanh toan' %}
+                            <span class="badge bg-warning text-dark">Chờ thanh toán</span>
+                            {% if 'Da huy' in nexts %}
+                            <form method="POST" action="{{ url_for('seller_update_order', order_id=o.order_id) }}" class="mt-1" data-confirm="Hủy đơn hàng này?">
+                                <input type="hidden" name="status" value="Da huy">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
+                            </form>
+                            {% endif %}
+                            {% elif nexts %}
+                            <form method="POST" action="{{ url_for('seller_update_order', order_id=o.order_id) }}" class="d-flex gap-1">
+                                <select name="status" class="form-select form-select-sm">
+                                    {% for st in nexts %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+                            </form>
+                            {% else %}<span class="small text-muted">-</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-3">Chưa có đơn hàng nào.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Voucher -->
+    <div class="tab-pane fade" id="tabSellerPromos">
+        <div class="panel p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">Tạo mã giảm giá (Voucher)</h2>
+            <form method="POST" action="{{ url_for('seller_add_promotion') }}" class="row g-2">
+                <div class="col-md-3"><input name="code" class="form-control form-control-sm text-uppercase" placeholder="Mã VD: SALE20" required></div>
+                <div class="col-md-3">
+                    <select name="product_id" class="form-select form-select-sm" required>
+                        {% for p in products %}<option value="{{ p.product_id }}">{{ p.product_name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2"><input type="number" name="discount_percent" class="form-control form-control-sm" placeholder="Giảm %" min="0" max="100"></div>
+                <div class="col-md-2"><input type="number" name="discount_amount" class="form-control form-control-sm" placeholder="Hoặc giảm đ" min="0"></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">+ Tạo mã</button></div>
+            </form>
+        </div>
+        <div class="panel p-3">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Mã</th><th>Ưu đãi</th><th>Sản phẩm áp dụng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody>
+                {% for pr in promotions %}
+                <tr>
+                    <td><code>{{ pr.code }}</code></td>
+                    <td>{% if pr.discount_percent > 0 %}-{{ pr.discount_percent|int }}%{% else %}-{{ pr.discount_amount|vnd }}{% endif %}</td>
+                    <td class="small">{{ pr.products or '-' }}</td>
+                    <td class="small">{{ pr.end_date.strftime('%d/%m/%Y') if pr.end_date else '' }}</td>
+                    <td><span class="badge {{ 'bg-success' if pr.is_active else 'bg-secondary' }}">{{ 'Đang bật' if pr.is_active else 'Đã tắt' }}</span></td>
+                    <td class="text-end">
+                        <form method="POST" action="{{ url_for('seller_toggle_promotion', promo_id=pr.promotion_id) }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Bật / Tắt</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 5: Đổi trả -->
+    <div class="tab-pane fade" id="tabSellerReturns">
+        <div class="panel p-3">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>#</th><th>Đơn</th><th>Khách</th><th>SL</th><th>Lý do</th><th>Trạng thái</th><th>Xử lý</th></tr></thead>
+                <tbody>
+                {% for rr in return_requests %}
+                <tr>
+                    <td>#{{ rr.return_id }}</td>
+                    <td>#{{ rr.order_id }}</td>
+                    <td>{{ rr.full_name }}</td>
+                    <td>{{ rr.quantity }}</td>
+                    <td class="small">{{ rr.reason }}</td>
+                    <td>{{ status_badge(rr.status) }}</td>
+                    <td>
+                        {% if rr.status == 'Cho xu ly' %}
+                        <form method="POST" action="{{ url_for('seller_process_return', return_id=rr.return_id, action='accept') }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-success">Chấp nhận</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('seller_process_return', return_id=rr.return_id, action='reject') }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                        </form>
+                        {% else %}<span class="small text-muted">{{ rr.seller_note or '-' }}</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-3">Chưa có yêu cầu đổi trả nào.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 6: Ví & rút tiền -->
+    <div class="tab-pane fade" id="tabSellerWallet">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <div class="panel p-3">
+                    <h2 class="h6 fw-bold mb-2">QR nhận tiền của shop</h2>
+                    {% if seller.payout_qr %}<img src="{{ url_for('static', filename='uploads/' ~ seller.payout_qr) }}" alt="QR nhận tiền" style="max-width:180px" class="border rounded mb-2 d-block">{% endif %}
+                    <form method="POST" action="{{ url_for('seller_payout_qr') }}" enctype="multipart/form-data" class="mb-3">
+                        <input type="file" name="payout_qr" accept="image/*" class="form-control form-control-sm mb-2" required>
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lưu mã QR</button>
+                    </form>
+                    <h2 class="h6 fw-bold mb-2">Yêu cầu rút tiền về ngân hàng</h2>
+                    <p class="small text-muted mb-1">Đơn COD bạn nhận tiền trực tiếp từ shipper nên không cộng vào ví.</p>
+                    <p class="small text-muted">Số dư khả dụng: <strong class="text-primary">{{ wallet_balance|vnd }}</strong></p>
+                    <form method="POST" action="{{ url_for('seller_withdraw') }}">
+                        <div class="mb-2"><input type="number" name="amount" class="form-control form-control-sm" placeholder="Số tiền muốn rút *" min="1" required></div>
+                        <div class="mb-2"><input name="bank_name" class="form-control form-control-sm" placeholder="Tên ngân hàng (VD: Vietcombank) *" required></div>
+                        <div class="mb-2"><input name="account_number" class="form-control form-control-sm" placeholder="Số tài khoản *" required></div>
+                        <div class="mb-2"><input name="account_name" class="form-control form-control-sm" placeholder="Tên chủ tài khoản *" required></div>
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Gửi yêu cầu rút tiền</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="panel p-3">
+                    <h2 class="h6 fw-bold mb-2">Biến động số dư ví gần đây</h2>
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Loại</th><th>Số tiền</th><th>Ghi chú</th><th>Thời gian</th></tr></thead>
+                        <tbody>
+                        {% for tx in wallet_transactions %}
+                        <tr>
+                            <td class="small fw-semibold">{{ tx.transaction_type }}</td>
+                            <td class="{{ 'text-success' if tx.amount >= 0 else 'text-danger' }} fw-bold">{{ tx.amount|vnd }}</td>
+                            <td class="small text-muted">{{ tx.note }}</td>
+                            <td class="small">{{ tx.created_at.strftime('%d/%m %H:%M') if tx.created_at else '' }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

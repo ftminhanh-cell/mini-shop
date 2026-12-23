@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} - Sự kiện Mini Shop{% endblock %}
+{% block content %}
+<section class="panel p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <span class="section-kicker">Chiến dịch từ sàn</span>
+            <h1 class="h3 fw-bold mb-1">{{ event.title }}</h1>
+            <div class="small text-muted">Thời gian áp dụng: {{ event.start_at.strftime('%d/%m/%Y %H:%M') }} – {{ event.end_at.strftime('%d/%m/%Y %H:%M') }}</div>
+        </div>
+        <a href="{{ url_for('event_list') }}" class="btn btn-sm btn-outline-secondary">← Tất cả sự kiện</a>
+    </div>
+    {% if event.banner_url %}
+    <img src="{{ url_for('static', filename='uploads/' ~ event.banner_url) }}" alt="{{ event.title }}" class="w-100 rounded mb-3 object-fit-cover" style="max-height:300px">
+    {% endif %}
+    <p class="mb-0 text-muted">{{ event.description or 'Các sản phẩm dưới đây đã được duyệt tham gia sự kiện.' }}</p>
+</section>
+
+<section class="panel p-4">
+    <h2 class="h5 fw-bold mb-3">Sản phẩm tham gia ({{ products|length }})</h2>
+    {% if products %}
+    <div class="product-grid">
+        {% for p in products %}
+        <article class="product-card {% if (p.stock or 0) <= 0 %}is-soldout{% endif %}">
+            <a href="{{ url_for('product_detail', product_id=p.product_id) }}" class="product-media">
+                {% if p.image_url %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ p.image_url) }}" alt="{{ p.product_name }}">
+                {% else %}
+                    <span class="placeholder-icon"><i class="bi bi-image"></i></span>
+                {% endif %}
+                {% if (p.stock or 0) <= 0 %}<span class="soldout-mask">Hết hàng</span>{% endif %}
+            </a>
+            <div class="product-body">
+                <h3 class="product-name line-clamp-2"><a href="{{ url_for('product_detail', product_id=p.product_id) }}">{{ p.product_name }}</a></h3>
+                <div class="small text-muted">
+                    <a href="{{ url_for('shop_profile', seller_id=p.seller_id) }}" class="text-reset text-decoration-none">
+                        <i class="bi bi-shop me-1"></i>{{ p.shop_name }}
+                    </a>
+                </div>
+                <div class="product-foot">
+                    <div>
+                        <div class="price">{{ p.sale_price|vnd }}</div>
+                        {% if p.discount_percent %}<del class="small text-muted">{{ p.original_price|vnd }}</del>{% endif %}
+                    </div>
+                    {% if p.discount_percent %}<span class="badge bg-danger">-{{ p.discount_percent|int }}%</span>{% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-muted text-center py-4">Chưa có sản phẩm nào được duyệt trong sự kiện này.</div>
+    {% endif %}
+</section>
+{% endblock %}

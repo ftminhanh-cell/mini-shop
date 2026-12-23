@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sự kiện mua sắm - Mini Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <span class="section-kicker">Chương trình từ sàn</span>
+        <h1 class="h3 fw-bold mb-0">Sự kiện mua sắm</h1>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">← Về trang chủ</a>
+</div>
+
+{% if events %}
+<div class="campaign-grid">
+    {% for ev in events %}
+    <article class="campaign-card">
+        <a href="{{ url_for('event_detail', event_id=ev.event_id) }}" class="campaign-media">
+            {% if ev.banner_url %}
+                <img src="{{ url_for('static', filename='uploads/' ~ ev.banner_url) }}" alt="{{ ev.title }}">
+            {% else %}
+                <span class="campaign-fallback"><i class="bi bi-calendar2-event"></i></span>
+            {% endif %}
+            <span class="campaign-status">{{ ev.time_status }}</span>
+        </a>
+        <div class="campaign-body">
+            <h3><a href="{{ url_for('event_detail', event_id=ev.event_id) }}">{{ ev.title }}</a></h3>
+            <p>{{ ev.description or 'Sản phẩm tham gia đã được duyệt mức giảm trước khi hiển thị.' }}</p>
+            <div class="campaign-meta">
+                <span>{{ ev.start_at.strftime('%d/%m/%Y %H:%M') }} – {{ ev.end_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                <span>{{ ev.product_count }} sản phẩm</span>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel text-center py-5 text-muted">Hiện chưa có sự kiện nào được công bố.</div>
+{% endif %}
+{% endblock %}
