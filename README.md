@@ -1,5 +1,7 @@
 # Mini Shop — Multi-vendor E-commerce
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ftminhanh-cell/mini-shop)
+
 Ứng dụng thương mại điện tử nhiều người bán, xây dựng bằng Flask + MySQL 8 + HTML/CSS/JavaScript/Bootstrap.
 
 ## Mới: Admin đối soát tiền chuyển khoản
